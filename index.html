@@ -1,145 +1,887 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' blob:; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';" />
-  <meta name="referrer" content="no-referrer" />
-  <meta name="theme-color" content="#09090d" />
-  <meta name="description" content="VORTEX CC — Real-time WebGL GPU color correction, AM/AE presets, and 3D .cube LUT studio." />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>VORTEX CC — Mobile Color Grading Studio</title>
-  <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
-  <link rel="apple-touch-icon" href="./icon-192.png" />
-  <link rel="stylesheet" href="./styles.css" />
-  <script src="./app.js" defer></script>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#000000" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<title>VORTEX — Minimal Color Grading</title>
+<style>
+  :root {
+    --bg: #000000;
+    --surface: #0a0a0c;
+    --surface-2: #141417;
+    --surface-3: #1c1c21;
+    --border: rgba(255, 255, 255, 0.08);
+    --border-strong: rgba(255, 255, 255, 0.18);
+    --text: #f5f5f7;
+    --text-2: #a1a1aa;
+    --muted: #63636e;
+    --accent: #ffffff;
+    --accent-ink: #09090b;
+    --danger: #ef4444;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .app {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    width: 100%;
+    max-width: 520px;
+    margin: 0 auto;
+    background: var(--bg);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  /* ===== Top Bar ===== */
+  .topbar {
+    height: 54px;
+    padding: 0 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--bg);
+    flex-shrink: 0;
+    z-index: 10;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+
+  .brand-mark {
+    width: 20px;
+    height: 20px;
+    color: var(--text);
+    opacity: 0.92;
+  }
+
+  .brand-name {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.24em;
+    color: var(--text);
+  }
+
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .icon-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: none;
+    background: transparent;
+    color: var(--text-2);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease, transform 0.12s ease;
+  }
+
+  .icon-btn:hover { background: var(--surface-2); color: var(--text); }
+  .icon-btn:active { transform: scale(0.92); background: var(--surface-3); color: var(--text); }
+  .icon-btn svg { width: 17px; height: 17px; stroke-width: 1.6; }
+
+  .export-btn {
+    margin-left: 4px;
+    height: 30px;
+    padding: 0 14px;
+    border-radius: 999px;
+    border: none;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    transition: opacity 0.15s ease, transform 0.12s ease;
+  }
+
+  .export-btn:active { transform: scale(0.95); opacity: 0.86; }
+  .export-btn.recording {
+    background: var(--danger);
+    color: #fff;
+  }
+
+  /* ===== Viewport ===== */
+  .viewport {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg);
+    padding: 4px 16px 14px;
+    overflow: hidden;
+  }
+
+  canvas#glCanvas {
+    max-width: 100%;
+    max-height: 100%;
+    border-radius: 6px;
+    background: #050506;
+    display: block;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.85);
+  }
+
+  .status-whisper {
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 9.5px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.72);
+    background: rgba(10, 10, 12, 0.58);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 4px 10px;
+    border-radius: 999px;
+    pointer-events: none;
+    white-space: nowrap;
+    max-width: 82%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .viewport-overlay-bottom {
+    position: absolute;
+    bottom: 22px;
+    left: 24px;
+    right: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    pointer-events: none;
+  }
+
+  .viewport-overlay-bottom > * { pointer-events: auto; }
+
+  .glass-pill {
+    height: 32px;
+    padding: 0 11px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(14, 14, 18, 0.68);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    color: rgba(255, 255, 255, 0.88);
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease, transform 0.12s ease;
+  }
+
+  .glass-pill svg { width: 14px; height: 14px; stroke-width: 1.7; }
+  .glass-pill:active { transform: scale(0.95); }
+  .glass-pill.active {
+    background: var(--accent);
+    color: var(--accent-ink);
+    border-color: var(--accent);
+  }
+
+  .glass-icon-pill {
+    width: 32px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .video-bar {
+    display: none;
+    align-items: center;
+    gap: 6px;
+  }
+  .video-bar.show { display: inline-flex; }
+
+  /* ===== Control Drawer ===== */
+  .dock {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+  }
+
+  .panel-body {
+    height: 212px;
+    overflow-y: auto;
+    padding: 14px 16px 10px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .panel-body::-webkit-scrollbar { display: none; }
+
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* ===== Presets Filmstrip ===== */
+  .filmstrip-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+
+  .micro-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .text-action {
+    background: none;
+    border: none;
+    color: var(--text-2);
+    font-size: 11px;
+    font-weight: 500;
+    cursor: pointer;
+    padding: 2px 4px;
+    transition: color 0.15s ease;
+  }
+  .text-action:hover, .text-action:active { color: var(--text); }
+
+  .filmstrip {
+    display: flex;
+    gap: 9px;
+    overflow-x: auto;
+    padding-bottom: 6px;
+    margin-bottom: 12px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .filmstrip::-webkit-scrollbar { display: none; }
+
+  .preset-tile {
+    position: relative;
+    flex: 0 0 66px;
+    height: 86px;
+    border-radius: 8px;
+    background: var(--surface-2);
+    border: 1.5px solid transparent;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    cursor: pointer;
+    transition: border-color 0.15s ease, transform 0.12s ease;
+  }
+
+  .preset-tile:active { transform: scale(0.95); }
+  .preset-tile.active { border-color: var(--accent); }
+
+  .preset-tile-add {
+    border: 1px dashed rgba(255, 255, 255, 0.22);
+    background: transparent;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    color: var(--text-2);
+  }
+  .preset-tile-add svg { width: 16px; height: 16px; stroke-width: 1.6; }
+  .preset-tile-add span {
+    font-size: 9.5px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .tile-tone {
+    flex: 1;
+    width: 100%;
+    position: relative;
+  }
+  .tile-code {
+    position: absolute;
+    bottom: 5px;
+    left: 6px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: rgba(255, 255, 255, 0.88);
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
+  }
+
+  .tile-footer {
+    height: 24px;
+    background: #111114;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 4px;
+  }
+
+  .tile-name {
+    font-size: 9.5px;
+    font-weight: 500;
+    color: var(--text-2);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    letter-spacing: 0.02em;
+  }
+
+  .preset-tile.active .tile-name { color: var(--text); font-weight: 600; }
+
+  .tile-del {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(0, 0, 0, 0.72);
+    color: rgba(255, 255, 255, 0.8);
+    font-size: 12px;
+    line-height: 1;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+  }
+
+  /* ===== Minimal Precision Sliders ===== */
+  .slider-row {
+    margin-bottom: 14px;
+  }
+  .slider-row:last-child { margin-bottom: 4px; }
+
+  .slider-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 7px;
+  }
+
+  .slider-label {
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--text-2);
+    letter-spacing: 0.02em;
+  }
+
+  .slider-val {
+    font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: 11px;
+    color: var(--muted);
+    cursor: pointer;
+    padding: 1px 5px;
+    border-radius: 4px;
+    transition: color 0.15s ease;
+  }
+  .slider-val.modified { color: var(--text); }
+
+  .slider-track-wrap {
+    position: relative;
+    height: 20px;
+    display: flex;
+    align-items: center;
+  }
+
+  .slider-zero-tick {
+    position: absolute;
+    top: 50%;
+    width: 1.5px;
+    height: 7px;
+    background: rgba(255, 255, 255, 0.28);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 2px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.15);
+    outline: none;
+    position: relative;
+    z-index: 2;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: none;
+    box-shadow: 0 1px 6px rgba(0, 0, 0, 0.75);
+    cursor: pointer;
+    transition: transform 0.1s ease;
+  }
+
+  input[type="range"]:active::-webkit-slider-thumb {
+    transform: scale(1.22);
+  }
+
+  input[type="range"]::-moz-range-thumb {
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: none;
+    box-shadow: 0 1px 6px rgba(0, 0, 0, 0.75);
+    cursor: pointer;
+  }
+
+  /* ===== LUT Tab ===== */
+  .lut-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-bottom: 14px;
+  }
+
+  .lut-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .lut-name {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .lut-sub {
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 1px;
+  }
+
+  .minimal-btn {
+    height: 30px;
+    padding: 0 11px;
+    border-radius: 8px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface-3);
+    color: var(--text);
+    font-size: 11px;
+    font-weight: 500;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+  .minimal-btn:active { transform: scale(0.95); }
+  .minimal-btn.solid {
+    background: var(--accent);
+    color: var(--accent-ink);
+    border-color: var(--accent);
+    font-weight: 600;
+  }
+  .minimal-btn.ghost {
+    background: transparent;
+    border-color: var(--border);
+    color: var(--text-2);
+  }
+
+  .lut-pills {
+    display: flex;
+    gap: 7px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+  .lut-pills::-webkit-scrollbar { display: none; }
+
+  .lut-pill {
+    flex: 0 0 auto;
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text-2);
+    font-size: 11px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .lut-pill.active {
+    background: var(--accent);
+    color: var(--accent-ink);
+    border-color: var(--accent);
+    font-weight: 600;
+  }
+  .lut-swatch {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+  }
+
+  /* ===== Bottom Navigation Bar ===== */
+  .bottom-nav {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    border-top: 1px solid var(--border);
+    background: #050507;
+    padding: 6px 4px 8px;
+  }
+
+  .nav-item {
+    background: none;
+    border: none;
+    color: var(--muted);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 4px 0;
+    cursor: pointer;
+    transition: color 0.15s ease;
+  }
+
+  .nav-item svg { width: 17px; height: 17px; stroke-width: 1.6; }
+  .nav-item span {
+    font-size: 9.5px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .nav-item.active { color: var(--text); }
+
+  /* ===== Modals ===== */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.78);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 50;
+  }
+  .modal-backdrop.open { display: flex; }
+
+  .modal {
+    width: 100%;
+    max-width: 360px;
+    background: #101013;
+    border: 1px solid var(--border-strong);
+    border-radius: 14px;
+    padding: 18px;
+  }
+
+  .modal h3 {
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    margin-bottom: 6px;
+  }
+
+  .modal p {
+    font-size: 11.5px;
+    color: var(--text-2);
+    line-height: 1.45;
+    margin-bottom: 12px;
+  }
+
+  .modal input[type="text"],
+  .modal textarea {
+    width: 100%;
+    background: #060608;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    padding: 10px 11px;
+    font-size: 12.5px;
+    outline: none;
+    user-select: text;
+  }
+  .modal input[type="text"]:focus,
+  .modal textarea:focus { border-color: rgba(255, 255, 255, 0.4); }
+
+  .modal textarea {
+    height: 78px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10.5px;
+    color: var(--text-2);
+    resize: none;
+  }
+
+  .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 14px;
+  }
+
+  /* ===== Toast ===== */
+  .toast {
+    position: fixed;
+    top: 62px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-8px);
+    background: rgba(24, 24, 28, 0.94);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    backdrop-filter: blur(12px);
+    color: var(--text);
+    padding: 7px 14px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.2s ease;
+    z-index: 60;
+    white-space: nowrap;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+</style>
 </head>
 <body>
 <div class="app">
-  <!-- Top Bar -->
+  <!-- Minimal Top Bar -->
   <header class="topbar">
     <div class="brand">
-      <div class="brand-dot">V</div>
-      <span>VORTEX CC</span>
-      <button class="shield-btn" id="securityInfoBtn" title="Security & Privacy Status">🛡 Safe</button>
+      <svg class="brand-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 3v4M12 17v4M3 12h4M17 12h4" stroke-linecap="round" opacity="0.45" />
+        <circle cx="12" cy="12" r="2.6" />
+      </svg>
+      <span class="brand-name">VORTEX</span>
     </div>
+
     <div class="top-actions">
       <input type="file" id="mediaInput" accept="image/*,video/*" hidden />
       <input type="file" id="lutInput" hidden />
-      <button class="btn btn-install" id="installAppBtn" title="Install App">📲 App</button>
-      <button class="btn" id="uploadBtn" title="Upload Photo or Video">📁 Media</button>
-      <button class="btn btn-icon" id="shareBtn" title="Share / Import CC Code">🔗</button>
-      <button class="btn btn-icon" id="resetBtn" title="Reset All">↺</button>
-      <button class="btn btn-primary" id="exportBtn">⬇ Export</button>
+
+      <button class="icon-btn" id="uploadBtn" title="Import Photo or Video" aria-label="Import Media">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="18" height="18" rx="3" />
+          <path d="M12 8v8M8 12h8" />
+        </svg>
+      </button>
+
+      <button class="icon-btn" id="shareBtn" title="Preset Code" aria-label="Share Preset">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+        </svg>
+      </button>
+
+      <button class="icon-btn" id="resetBtn" title="Reset All" aria-label="Reset">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+          <path d="M3 3v5h5" />
+        </svg>
+      </button>
+
+      <button class="export-btn" id="exportBtn">Export</button>
     </div>
   </header>
 
-  <!-- Preview Viewport -->
+  <!-- Edge-to-Edge Matte Viewport -->
   <main class="viewport">
     <canvas id="glCanvas"></canvas>
-    <div class="viewport-badges">
-      <div class="badge"><span class="badge-dot"></span><span id="gpuStatus">WebGL GPU</span></div>
-      <div class="badge-stack">
-        <div class="badge" id="presetBadge">Preset: 4K HDR</div>
-        <div class="badge badge-lut" id="lutBadge">LUT: None</div>
-      </div>
-    </div>
-    <div class="viewport-controls">
+    <div class="status-whisper" id="statusWhisper">HDR</div>
+
+    <div class="viewport-overlay-bottom">
       <div class="video-bar" id="videoBar">
-        <button class="float-pill" id="playPauseBtn">⏸ Pause</button>
-        <button class="float-pill" id="muteBtn">🔇 Muted</button>
+        <button class="glass-pill glass-icon-pill" id="playPauseBtn" aria-label="Play or Pause">
+          <svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+        </button>
+        <button class="glass-pill glass-icon-pill" id="muteBtn" aria-label="Mute or Unmute">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+        </button>
       </div>
-      <button class="float-pill" id="compareBtn">👁 Hold Compare</button>
+
+      <button class="glass-pill" id="compareBtn" aria-label="Hold to compare">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3v18" />
+          <path d="M8 7H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h3" />
+          <path d="M16 7h3a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-3" />
+        </svg>
+        <span>Compare</span>
+      </button>
     </div>
   </main>
 
-  <!-- Editor Panel -->
-  <section class="panel">
-    <nav class="tabs">
-      <button class="tab active" data-tab="presets">Presets</button>
-      <button class="tab" data-tab="lut">.cube LUT</button>
-      <button class="tab" data-tab="light">Light</button>
-      <button class="tab" data-tab="color">Color</button>
-      <button class="tab" data-tab="fx">FX</button>
-    </nav>
-
+  <!-- Minimal Control Dock -->
+  <section class="dock">
     <div class="panel-body">
       <!-- Presets Tab -->
       <div class="tab-content active" id="tab-presets">
-        <div class="section-bar">
-          <span class="section-title">My Saved Presets</span>
-          <button class="btn btn-cyan btn-sm" id="openSavePresetBtn">+ Save Current CC</button>
+        <div class="filmstrip-head">
+          <span class="micro-label">Presets</span>
+          <button class="text-action" id="openSavePresetBtn">+ Save Preset</button>
         </div>
-        <div id="customPresetWrap"></div>
+        <div class="filmstrip" id="presetStrip"></div>
 
-        <div class="section-bar section-gap">
-          <span class="section-title">Built-in AM / AE Presets</span>
+        <div class="slider-row">
+          <div class="slider-head">
+            <span class="slider-label">Grade Strength</span>
+            <span class="slider-val modified" id="mixValBadge">100</span>
+          </div>
+          <div class="slider-track-wrap">
+            <input type="range" id="mixSlider" min="0" max="1" step="0.01" value="1" />
+          </div>
         </div>
-        <div class="preset-grid" id="presetGrid"></div>
       </div>
 
       <!-- LUT Tab -->
       <div class="tab-content" id="tab-lut">
-        <div class="lut-hero">
-          <div class="lut-row">
-            <button class="btn btn-primary" id="uploadLutBtn">📂 Import .cube LUT</button>
-            <button class="btn btn-danger btn-compact" id="clearLutBtn">✕ Clear</button>
+        <div class="filmstrip-head">
+          <span class="micro-label">3D Color Lookup (.cube)</span>
+          <button class="text-action" id="downloadSampleLutBtn">Download Sample</button>
+        </div>
+
+        <div class="lut-bar">
+          <div class="lut-info">
+            <div class="lut-name" id="lutFileLabel">No LUT applied</div>
+            <div class="lut-sub" id="lutSizeLabel">Supports 3D &amp; 1D .cube files</div>
           </div>
-          <div class="lut-meta">
-            <span class="lut-filename" id="lutFileLabel">No .cube LUT active</span>
-            <span class="lut-size-info" id="lutSizeLabel">3D GPU</span>
-          </div>
+          <button class="minimal-btn solid" id="uploadLutBtn">Import</button>
+          <button class="minimal-btn ghost" id="clearLutBtn" style="display:none;">Clear</button>
         </div>
 
         <div class="slider-row">
           <div class="slider-head">
             <span class="slider-label">LUT Intensity</span>
-            <span class="slider-val" id="lutIntensityBadge">100%</span>
+            <span class="slider-val modified" id="lutIntensityBadge">100</span>
           </div>
-          <input type="range" id="lutIntensitySlider" min="0" max="1" step="0.01" value="1" />
+          <div class="slider-track-wrap">
+            <input type="range" id="lutIntensitySlider" min="0" max="1" step="0.01" value="1" />
+          </div>
         </div>
 
-        <div class="section-bar section-gap">
-          <span class="section-title">Built-in 3D LUTs</span>
-          <button class="btn btn-xs" id="downloadSampleLutBtn">⬇ Sample .cube</button>
-        </div>
-        <div class="lut-chip-grid" id="builtinLutGrid"></div>
-        <div class="hint-line">Supports Adobe 3D &amp; 1D .cube LUT files (up to 15 MB) on mobile GPU</div>
+        <div class="lut-pills" id="builtinLutGrid"></div>
       </div>
 
       <!-- Light Tab -->
       <div class="tab-content" id="tab-light">
         <div id="lightSliders"></div>
-        <div class="hint-line">Tip: Tap any value badge to reset that slider</div>
       </div>
 
       <!-- Color Tab -->
       <div class="tab-content" id="tab-color">
         <div id="colorSliders"></div>
-        <div class="hint-line">Tip: Tap any value badge to reset that slider</div>
       </div>
 
       <!-- FX Tab -->
       <div class="tab-content" id="tab-fx">
         <div id="fxSliders"></div>
-        <div class="hint-line">Tip: Glow + Sharpen + Vignette = classic AM Quality CC</div>
       </div>
     </div>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav">
+      <button class="nav-item active" data-tab="presets">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+          <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+          <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+          <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+        </svg>
+        <span>Presets</span>
+      </button>
+
+      <button class="nav-item" data-tab="lut">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+          <path d="M2 17l10 5 10-5"/>
+          <path d="M2 12l10 5 10-5"/>
+        </svg>
+        <span>LUT</span>
+      </button>
+
+      <button class="nav-item" data-tab="light">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="4"/>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+        </svg>
+        <span>Light</span>
+      </button>
+
+      <button class="nav-item" data-tab="color">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="8.5" r="4.5"/>
+          <circle cx="8.5" cy="14.5" r="4.5"/>
+          <circle cx="15.5" cy="14.5" r="4.5"/>
+        </svg>
+        <span>Color</span>
+      </button>
+
+      <button class="nav-item" data-tab="fx">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z"/>
+        </svg>
+        <span>FX</span>
+      </button>
+    </nav>
   </section>
 </div>
 
 <!-- Save Custom Preset Modal -->
 <div class="modal-backdrop" id="savePresetModal">
   <div class="modal">
-    <h3>Save Custom CC Preset</h3>
-    <p>Save your current Light, Color, FX &amp; LUT intensity settings safely on this device.</p>
-    <input type="text" id="customPresetNameInput" placeholder="e.g. My Dark Anime CC" maxlength="24" autocomplete="off" />
+    <h3>Save Preset</h3>
+    <p>Store your current grading and LUT adjustments locally on this device.</p>
+    <input type="text" id="customPresetNameInput" placeholder="Preset name (e.g. Dusk Noir)" maxlength="20" />
     <div class="modal-actions">
-      <button class="btn" id="cancelSavePresetBtn">Cancel</button>
-      <button class="btn btn-primary" id="confirmSavePresetBtn">Save Preset</button>
+      <button class="minimal-btn ghost" id="cancelSavePresetBtn">Cancel</button>
+      <button class="minimal-btn solid" id="confirmSavePresetBtn">Save</button>
     </div>
   </div>
 </div>
@@ -147,34 +889,1187 @@
 <!-- Share / Import Preset Modal -->
 <div class="modal-backdrop" id="shareModal">
   <div class="modal">
-    <h3>Share / Import CC Preset Code</h3>
-    <p>Copy this code to share your exact CC settings, or paste a VTX code below and tap Apply.</p>
-    <textarea id="presetCodeBox" spellcheck="false" maxlength="2048"></textarea>
+    <h3>Preset Code</h3>
+    <p>Copy your grade code to share, or paste a VTX code below to import.</p>
+    <textarea id="presetCodeBox" spellcheck="false"></textarea>
     <div class="modal-actions">
-      <button class="btn" id="closeModalBtn">Close</button>
-      <button class="btn" id="copyCodeBtn">Copy Code</button>
-      <button class="btn btn-primary" id="applyCodeBtn">Apply Code</button>
-    </div>
-  </div>
-</div>
-
-<!-- Security & Privacy Modal -->
-<div class="modal-backdrop" id="securityModal">
-  <div class="modal">
-    <h3>🛡 VORTEX CC Security Shield</h3>
-    <p>Built with strict browser security and 100% on-device privacy:</p>
-    <ul class="sec-list">
-      <li><strong>100% On-Device GPU:</strong> Your photos, videos, and .cube LUTs never leave your phone or upload to any server.</li>
-      <li><strong>Strict CSP Lockdown:</strong> Inline script execution and third-party scripts are blocked to prevent XSS attacks.</li>
-      <li><strong>Safe File &amp; Code Guards:</strong> Uploaded media, .cube LUT files, and VTX codes are size-checked and range-clamped before processing.</li>
-      <li><strong>Offline PWA Engine:</strong> Runs locally via Service Worker with zero trackers or analytics cookies.</li>
-    </ul>
-    <div class="modal-actions">
-      <button class="btn btn-primary" id="closeSecurityBtn">Got it</button>
+      <button class="minimal-btn ghost" id="closeModalBtn">Close</button>
+      <button class="minimal-btn" id="copyCodeBtn">Copy</button>
+      <button class="minimal-btn solid" id="applyCodeBtn">Apply</button>
     </div>
   </div>
 </div>
 
 <div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const STORAGE_KEY = 'vortex_cc_custom_presets_v2';
+
+  const DEFAULTS = {
+    exposure: 0,
+    contrast: 0,
+    highlights: 0,
+    shadows: 0,
+    blacks: 0,
+    saturation: 0,
+    vibrance: 0,
+    temperature: 0,
+    tint: 0,
+    sharpen: 0,
+    glow: 0,
+    rgbSplit: 0,
+    vignette: 0,
+    grain: 0
+  };
+
+  const SLIDER_GROUPS = {
+    light: [
+      { key: 'exposure',   label: 'Exposure',   min: -1.5, max: 1.5, step: 0.01, bipolar: true },
+      { key: 'contrast',   label: 'Contrast',   min: -1.0, max: 1.0, step: 0.01, bipolar: true },
+      { key: 'highlights', label: 'Highlights', min: -1.0, max: 1.0, step: 0.01, bipolar: true },
+      { key: 'shadows',    label: 'Shadows',    min: -1.0, max: 1.0, step: 0.01, bipolar: true },
+      { key: 'blacks',     label: 'Fade',       min: -0.5, max: 0.5, step: 0.01, bipolar: true }
+    ],
+    color: [
+      { key: 'saturation',  label: 'Saturation',  min: -1.0, max: 1.2, step: 0.01, bipolar: true },
+      { key: 'vibrance',    label: 'Vibrance',    min: -1.0, max: 1.0, step: 0.01, bipolar: true },
+      { key: 'temperature', label: 'Temperature', min: -1.0, max: 1.0, step: 0.01, bipolar: true },
+      { key: 'tint',        label: 'Tint',        min: -1.0, max: 1.0, step: 0.01, bipolar: true }
+    ],
+    fx: [
+      { key: 'sharpen',  label: 'Sharpen',    min: 0, max: 1.5, step: 0.01, bipolar: false },
+      { key: 'glow',     label: 'Bloom',      min: 0, max: 1.5, step: 0.01, bipolar: false },
+      { key: 'rgbSplit', label: 'Aberration', min: 0, max: 1.0, step: 0.01, bipolar: false },
+      { key: 'vignette', label: 'Vignette',   min: 0, max: 1.2, step: 0.01, bipolar: false },
+      { key: 'grain',    label: 'Grain',      min: 0, max: 0.4, step: 0.01, bipolar: false }
+    ]
+  };
+
+  // Editorial minimalist film-style presets
+  const PRESETS = [
+    {
+      code: '00', name: 'Original',
+      tone: 'linear-gradient(160deg, #27272a, #111113)',
+      vals: { ...DEFAULTS }
+    },
+    {
+      code: 'H1', name: '4K HDR',
+      tone: 'linear-gradient(160deg, #334155, #0f172a)',
+      vals: { ...DEFAULTS, exposure: 0.10, contrast: 0.26, highlights: -0.22, shadows: 0.30, saturation: 0.18, vibrance: 0.24, sharpen: 0.85, glow: 0.20, vignette: 0.22 }
+    },
+    {
+      code: 'D2', name: 'Noir Dark',
+      tone: 'linear-gradient(160deg, #1e1b2e, #09090b)',
+      vals: { ...DEFAULTS, exposure: -0.22, contrast: 0.36, highlights: -0.35, shadows: -0.25, blacks: -0.05, saturation: -0.22, temperature: -0.20, sharpen: 0.65, glow: 0.25, vignette: 0.62 }
+    },
+    {
+      code: 'A3', name: 'Anime Glow',
+      tone: 'linear-gradient(160deg, #4c2a4f, #181826)',
+      vals: { ...DEFAULTS, exposure: 0.16, contrast: 0.22, highlights: 0.14, saturation: 0.32, vibrance: 0.32, tint: 0.16, sharpen: 0.55, glow: 0.90, rgbSplit: 0.24, vignette: 0.28 }
+    },
+    {
+      code: 'C4', name: 'Cine Teal',
+      tone: 'linear-gradient(160deg, #1e3a4c, #3b2a1e)',
+      vals: { ...DEFAULTS, exposure: 0.04, contrast: 0.30, highlights: -0.18, shadows: 0.12, saturation: 0.14, temperature: 0.22, tint: -0.15, sharpen: 0.45, glow: 0.22, vignette: 0.42 }
+    },
+    {
+      code: 'Q5', name: 'Clean 4K',
+      tone: 'linear-gradient(160deg, #3f4654, #181a20)',
+      vals: { ...DEFAULTS, exposure: 0.12, contrast: 0.18, highlights: -0.12, shadows: 0.22, vibrance: 0.20, sharpen: 1.15, glow: 0.14, vignette: 0.15 }
+    },
+    {
+      code: 'N6', name: 'Midnight',
+      tone: 'linear-gradient(160deg, #1b2838, #111119)',
+      vals: { ...DEFAULTS, exposure: 0.06, contrast: 0.38, saturation: 0.35, temperature: -0.28, tint: 0.26, sharpen: 0.68, glow: 0.72, rgbSplit: 0.45, vignette: 0.48 }
+    },
+    {
+      code: 'G7', name: 'Warm Dusk',
+      tone: 'linear-gradient(160deg, #5c3d28, #1c1512)',
+      vals: { ...DEFAULTS, exposure: 0.14, contrast: 0.16, highlights: -0.15, shadows: 0.18, blacks: 0.06, saturation: 0.16, temperature: 0.42, glow: 0.45, grain: 0.08, vignette: 0.32 }
+    },
+    {
+      code: 'F8', name: '35mm Matte',
+      tone: 'linear-gradient(160deg, #44403c, #1c1917)',
+      vals: { ...DEFAULTS, exposure: -0.04, contrast: -0.06, blacks: 0.14, saturation: -0.26, temperature: 0.18, glow: 0.24, grain: 0.22, vignette: 0.50 }
+    }
+  ];
+
+  const CUSTOM_TONES = [
+    'linear-gradient(160deg, #3f3f46, #18181b)',
+    'linear-gradient(160deg, #2e3b4e, #111827)',
+    'linear-gradient(160deg, #4a3728, #1a1412)',
+    'linear-gradient(160deg, #3b2d4a, #16121d)'
+  ];
+
+  const state = { ...PRESETS[1].vals };
+  let masterMix = 1.0;
+  let activePresetKey = 'builtin:4K HDR';
+  let activePresetLabel = '4K HDR';
+  let customPresets = [];
+  let compareMode = false;
+  let mediaType = 'demo';
+  let videoEl = null;
+  let isRecording = false;
+  let mediaRecorder = null;
+  let startTime = performance.now();
+
+  let lutActive = false;
+  let lutSize = 2;
+  let lutIntensity = 1.0;
+  let activeLutId = 'none';
+  let activeLutName = 'None';
+
+  // ===== DOM =====
+  const canvas = document.getElementById('glCanvas');
+  const mediaInput = document.getElementById('mediaInput');
+  const lutInput = document.getElementById('lutInput');
+  const uploadBtn = document.getElementById('uploadBtn');
+  const uploadLutBtn = document.getElementById('uploadLutBtn');
+  const clearLutBtn = document.getElementById('clearLutBtn');
+  const downloadSampleLutBtn = document.getElementById('downloadSampleLutBtn');
+  const lutFileLabel = document.getElementById('lutFileLabel');
+  const lutSizeLabel = document.getElementById('lutSizeLabel');
+  const lutIntensitySlider = document.getElementById('lutIntensitySlider');
+  const lutIntensityBadge = document.getElementById('lutIntensityBadge');
+  const mixSlider = document.getElementById('mixSlider');
+  const mixValBadge = document.getElementById('mixValBadge');
+  const shareBtn = document.getElementById('shareBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const exportBtn = document.getElementById('exportBtn');
+  const compareBtn = document.getElementById('compareBtn');
+  const statusWhisper = document.getElementById('statusWhisper');
+  const videoBar = document.getElementById('videoBar');
+  const playPauseBtn = document.getElementById('playPauseBtn');
+  const muteBtn = document.getElementById('muteBtn');
+  const shareModal = document.getElementById('shareModal');
+  const presetCodeBox = document.getElementById('presetCodeBox');
+  const savePresetModal = document.getElementById('savePresetModal');
+  const customPresetNameInput = document.getElementById('customPresetNameInput');
+  const toastEl = document.getElementById('toast');
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => toastEl.classList.remove('show'), 2100);
+  }
+
+  function updateStatusWhisper() {
+    const parts = [activePresetLabel];
+    if (lutActive) parts.push(`LUT: ${activeLutName}`);
+    statusWhisper.textContent = parts.join('  ·  ');
+  }
+
+  // ===== WebGL Engine =====
+  const gl = canvas.getContext('webgl', {
+    preserveDrawingBuffer: true,
+    premultipliedAlpha: false,
+    antialias: false
+  });
+
+  if (!gl) {
+    statusWhisper.textContent = 'WebGL Unavailable';
+    showToast('WebGL not supported');
+    return;
+  }
+
+  const VS = `
+    attribute vec2 a_pos;
+    varying vec2 v_uv;
+    void main() {
+      v_uv = vec2(a_pos.x * 0.5 + 0.5, 1.0 - (a_pos.y * 0.5 + 0.5));
+      gl_Position = vec4(a_pos, 0.0, 1.0);
+    }
+  `;
+
+  const FS = `
+    #ifdef GL_FRAGMENT_PRECISION_HIGH
+      precision highp float;
+    #else
+      precision mediump float;
+    #endif
+
+    uniform sampler2D u_tex;
+    uniform sampler2D u_lutTex;
+    uniform vec2 u_res;
+    uniform float u_time;
+    uniform float u_compare;
+    uniform float u_mix;
+
+    uniform float u_useLut;
+    uniform float u_lutSize;
+    uniform float u_lutIntensity;
+
+    uniform float u_exposure;
+    uniform float u_contrast;
+    uniform float u_highlights;
+    uniform float u_shadows;
+    uniform float u_blacks;
+    uniform float u_saturation;
+    uniform float u_vibrance;
+    uniform float u_temperature;
+    uniform float u_tint;
+    uniform float u_sharpen;
+    uniform float u_glow;
+    uniform float u_rgbSplit;
+    uniform float u_vignette;
+    uniform float u_grain;
+
+    varying vec2 v_uv;
+
+    float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+    float rand(vec2 co) { return fract(sin(dot(co.xy, vec2(12.9898, 78.233))) * 43758.5453); }
+    vec3 sampleBase(vec2 uv) { return texture2D(u_tex, clamp(uv, 0.001, 0.999)).rgb; }
+
+    vec3 apply3DLut(vec3 color) {
+      vec3 c = clamp(color, 0.0, 1.0);
+      float N = u_lutSize;
+      float blueColor = c.b * (N - 1.0);
+      float slice0 = floor(blueColor);
+      float slice1 = min(N - 1.0, slice0 + 1.0);
+      float bFrac = blueColor - slice0;
+
+      float invW = 1.0 / (N * N);
+      float u0 = (slice0 * N + 0.5 + c.r * (N - 1.0)) * invW;
+      float u1 = (slice1 * N + 0.5 + c.r * (N - 1.0)) * invW;
+      float v  = (0.5 + c.g * (N - 1.0)) / N;
+
+      return mix(texture2D(u_lutTex, vec2(u0, v)).rgb, texture2D(u_lutTex, vec2(u1, v)).rgb, bFrac);
+    }
+
+    void main() {
+      vec3 orig = sampleBase(v_uv);
+      if (u_compare > 0.5 || u_mix < 0.001) {
+        gl_FragColor = vec4(orig, 1.0);
+        return;
+      }
+
+      vec2 texel = 1.0 / max(u_res, vec2(1.0));
+      vec3 col = orig;
+
+      if (u_rgbSplit > 0.001) {
+        vec2 dir = v_uv - vec2(0.5);
+        float shift = u_rgbSplit * 0.012;
+        col = vec3(sampleBase(v_uv + dir * shift).r, col.g, sampleBase(v_uv - dir * shift).b);
+      }
+
+      if (u_sharpen > 0.001) {
+        vec3 blur = (
+          sampleBase(v_uv + vec2(0.0, -texel.y)) +
+          sampleBase(v_uv + vec2(0.0,  texel.y)) +
+          sampleBase(v_uv + vec2( texel.x, 0.0)) +
+          sampleBase(v_uv + vec2(-texel.x, 0.0))
+        ) * 0.25;
+        col += (col - blur) * (u_sharpen * 1.35);
+      }
+
+      if (u_glow > 0.001) {
+        float rad = 4.0 + u_glow * 6.0;
+        vec2 o1 = vec2(rad, 0.0) * texel;
+        vec2 o2 = vec2(0.0, rad) * texel;
+        vec2 o3 = vec2(rad * 0.7, rad * 0.7) * texel;
+        vec2 o4 = vec2(rad * 0.7, -rad * 0.7) * texel;
+        vec3 avg = (
+          sampleBase(v_uv + o1) + sampleBase(v_uv - o1) +
+          sampleBase(v_uv + o2) + sampleBase(v_uv - o2) +
+          sampleBase(v_uv + o3) + sampleBase(v_uv - o3) +
+          sampleBase(v_uv + o4) + sampleBase(v_uv - o4)
+        ) * 0.125;
+        col += (avg * smoothstep(0.45, 0.95, luma(avg))) * (u_glow * 0.65);
+      }
+
+      col *= pow(2.0, u_exposure);
+
+      float lum = luma(clamp(col, 0.0, 1.0));
+      col += col * (u_shadows * 0.55 * pow(1.0 - lum, 2.0));
+      col += (vec3(1.0) - col) * (u_highlights * 0.45 * pow(lum, 2.0));
+
+      col = (col - 0.5) * (1.0 + u_contrast * 0.85) + 0.5;
+      col += u_blacks * (1.0 - smoothstep(0.0, 0.55, lum));
+
+      col.r += u_temperature * 0.12;
+      col.b -= u_temperature * 0.12;
+      col.g += u_tint * 0.08;
+      col.r -= u_tint * 0.04;
+      col.b -= u_tint * 0.04;
+
+      float gray = luma(col);
+      float sat = max(col.r, max(col.g, col.b)) - min(col.r, min(col.g, col.b));
+      col = mix(vec3(gray), col, 1.0 + u_saturation + u_vibrance * (1.0 - sat));
+
+      if (u_useLut > 0.5 && u_lutIntensity > 0.001) {
+        col = mix(col, apply3DLut(col), u_lutIntensity);
+      }
+
+      if (u_vignette > 0.001) {
+        float d = distance(v_uv, vec2(0.5));
+        float vig = smoothstep(0.88, 0.25, d * (1.0 + u_vignette * 0.55));
+        col *= mix(1.0, vig, clamp(u_vignette, 0.0, 1.0));
+      }
+
+      if (u_grain > 0.001) {
+        float g = (rand(v_uv * u_res + vec2(fract(u_time * 0.013) * 100.0)) - 0.5) * u_grain;
+        col += vec3(g);
+      }
+
+      col = mix(orig, clamp(col, 0.0, 1.0), u_mix);
+      gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+    }
+  `;
+
+  function compileShader(type, src) {
+    const sh = gl.createShader(type);
+    gl.shaderSource(sh, src);
+    gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+      console.error(gl.getShaderInfoLog(sh));
+      throw new Error('Shader compile failed');
+    }
+    return sh;
+  }
+
+  const prog = gl.createProgram();
+  gl.attachShader(prog, compileShader(gl.VERTEX_SHADER, VS));
+  gl.attachShader(prog, compileShader(gl.FRAGMENT_SHADER, FS));
+  gl.linkProgram(prog);
+  gl.useProgram(prog);
+
+  const buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+  const posLoc = gl.getAttribLocation(prog, 'a_pos');
+  gl.enableVertexAttribArray(posLoc);
+  gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+
+  const tex = gl.createTexture();
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+
+  const lutTex = gl.createTexture();
+  gl.activeTexture(gl.TEXTURE1);
+  gl.bindTexture(gl.TEXTURE_2D, lutTex);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+
+  gl.uniform1i(gl.getUniformLocation(prog, 'u_tex'), 0);
+  gl.uniform1i(gl.getUniformLocation(prog, 'u_lutTex'), 1);
+
+  const U = {};
+  ['u_res','u_time','u_compare','u_mix','u_useLut','u_lutSize','u_lutIntensity',
+   'u_exposure','u_contrast','u_highlights','u_shadows','u_blacks',
+   'u_saturation','u_vibrance','u_temperature','u_tint','u_sharpen',
+   'u_glow','u_rgbSplit','u_vignette','u_grain'].forEach(n => {
+    U[n] = gl.getUniformLocation(prog, n);
+  });
+
+  // ===== Aesthetic Minimalist Editorial Demo Scene =====
+  function createDemoCanvas() {
+    const c = document.createElement('canvas');
+    c.width = 960;
+    c.height = 1200;
+    const ctx = c.getContext('2d');
+
+    // Atmospheric twilight dusk gradient
+    const sky = ctx.createLinearGradient(0, 0, 0, c.height * 0.72);
+    sky.addColorStop(0.0, '#10141f');
+    sky.addColorStop(0.38, '#262b3d');
+    sky.addColorStop(0.68, '#73575c');
+    sky.addColorStop(0.88, '#c98a6b');
+    sky.addColorStop(1.0, '#e5b899');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, c.width, c.height);
+
+    // Soft atmospheric sun glow near horizon
+    const glow = ctx.createRadialGradient(540, 740, 12, 540, 740, 340);
+    glow.addColorStop(0, 'rgba(255, 244, 224, 0.95)');
+    glow.addColorStop(0.22, 'rgba(244, 186, 146, 0.55)');
+    glow.addColorStop(0.55, 'rgba(180, 118, 108, 0.16)');
+    glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 320, c.width, 620);
+
+    // Subtle high-altitude haze bands
+    ctx.fillStyle = 'rgba(255, 232, 214, 0.07)';
+    ctx.beginPath();
+    ctx.ellipse(320, 460, 420, 26, -0.05, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(660, 540, 360, 18, 0.03, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Distant minimalist mountain ridge
+    ctx.fillStyle = '#332e3c';
+    ctx.beginPath();
+    ctx.moveTo(0, 780);
+    ctx.lineTo(180, 695);
+    ctx.lineTo(390, 745);
+    ctx.lineTo(640, 665);
+    ctx.lineTo(840, 720);
+    ctx.lineTo(960, 685);
+    ctx.lineTo(960, 860);
+    ctx.lineTo(0, 860);
+    ctx.closePath();
+    ctx.fill();
+
+    // Closer layered ridge
+    ctx.fillStyle = '#1f1e28';
+    ctx.beginPath();
+    ctx.moveTo(0, 825);
+    ctx.lineTo(250, 755);
+    ctx.lineTo(520, 815);
+    ctx.lineTo(790, 760);
+    ctx.lineTo(960, 800);
+    ctx.lineTo(960, 920);
+    ctx.lineTo(0, 920);
+    ctx.closePath();
+    ctx.fill();
+
+    // Calm water reflection plane
+    const water = ctx.createLinearGradient(0, 835, 0, c.height);
+    water.addColorStop(0, '#3d333d');
+    water.addColorStop(0.32, '#22212b');
+    water.addColorStop(1, '#0c0c10');
+    ctx.fillStyle = water;
+    ctx.fillRect(0, 835, c.width, 365);
+
+    // Subtle shimmer reflections on water
+    for (let i = 0; i < 28; i++) {
+      const y = 852 + i * 11;
+      const spread = 120 - i * 2.5;
+      const w = Math.max(24, spread * (0.65 + (i % 3) * 0.2));
+      ctx.fillStyle = `rgba(246, 206, 174, ${Math.max(0.02, 0.22 - i * 0.007)})`;
+      ctx.fillRect(540 - w / 2 + Math.sin(i * 1.7) * 18, y, w, 2.2);
+    }
+
+    // Minimalist brutalist architectural frame (left foreground monolith)
+    const wallGrad = ctx.createLinearGradient(0, 180, 265, 1200);
+    wallGrad.addColorStop(0, '#18181f');
+    wallGrad.addColorStop(1, '#09090c');
+    ctx.fillStyle = wallGrad;
+    ctx.fillRect(0, 0, 155, 1200);
+
+    // Warm rim highlight on concrete edge
+    ctx.fillStyle = 'rgba(244, 198, 166, 0.35)';
+    ctx.fillRect(153, 0, 2.5, 1200);
+
+    // Minimalist pier + lone silhouette figure for human scale
+    ctx.fillStyle = '#0e0e13';
+    ctx.fillRect(155, 975, 420, 26);
+    ctx.fillRect(260, 1001, 14, 199);
+    ctx.fillRect(465, 1001, 14, 199);
+
+    ctx.fillStyle = '#0a0a0e';
+    ctx.beginPath();
+    ctx.arc(442, 855, 18, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.roundRect(426, 876, 32, 99, 10);
+    ctx.fill();
+
+    return c;
+  }
+
+  // ===== 3D .cube LUT Engine =====
+  function clamp01(v) { return v < 0 ? 0 : (v > 1 ? 1 : v); }
+
+  function uploadLutToGPU(size, floatRgbData) {
+    let targetSize = size;
+    let srcData = floatRgbData;
+
+    if (size > 33) {
+      targetSize = 33;
+      const down = new Float32Array(targetSize * targetSize * targetSize * 3);
+      const scale = (size - 1) / (targetSize - 1);
+      for (let b = 0; b < targetSize; b++) {
+        const sb = b * scale, b0 = Math.floor(sb), b1 = Math.min(size - 1, b0 + 1), bf = sb - b0;
+        for (let g = 0; g < targetSize; g++) {
+          const sg = g * scale, g0 = Math.floor(sg), g1 = Math.min(size - 1, g0 + 1), gf = sg - g0;
+          for (let r = 0; r < targetSize; r++) {
+            const sr = r * scale, r0 = Math.floor(sr), r1 = Math.min(size - 1, r0 + 1), rf = sr - r0;
+            const idx = (x, y, z) => (x + y * size + z * size * size) * 3;
+            const outIdx = (r + g * targetSize + b * targetSize * targetSize) * 3;
+            for (let c = 0; c < 3; c++) {
+              const c00 = srcData[idx(r0,g0,b0)+c] + (srcData[idx(r1,g0,b0)+c] - srcData[idx(r0,g0,b0)+c]) * rf;
+              const c10 = srcData[idx(r0,g1,b0)+c] + (srcData[idx(r1,g1,b0)+c] - srcData[idx(r0,g1,b0)+c]) * rf;
+              const c01 = srcData[idx(r0,g0,b1)+c] + (srcData[idx(r1,g0,b1)+c] - srcData[idx(r0,g0,b1)+c]) * rf;
+              const c11 = srcData[idx(r0,g1,b1)+c] + (srcData[idx(r1,g1,b1)+c] - srcData[idx(r0,g1,b1)+c]) * rf;
+              const c0 = c00 + (c10 - c00) * gf;
+              const c1 = c01 + (c11 - c01) * gf;
+              down[outIdx + c] = c0 + (c1 - c0) * bf;
+            }
+          }
+        }
+      }
+      srcData = down;
+    }
+
+    const W = targetSize * targetSize, H = targetSize;
+    const pixels = new Uint8Array(W * H * 4);
+    for (let b = 0; b < targetSize; b++) {
+      for (let g = 0; g < targetSize; g++) {
+        for (let r = 0; r < targetSize; r++) {
+          const s = (r + g * targetSize + b * targetSize * targetSize) * 3;
+          const d = (g * W + (b * targetSize + r)) * 4;
+          pixels[d]     = Math.round(clamp01(srcData[s]) * 255);
+          pixels[d + 1] = Math.round(clamp01(srcData[s + 1]) * 255);
+          pixels[d + 2] = Math.round(clamp01(srcData[s + 2]) * 255);
+          pixels[d + 3] = 255;
+        }
+      }
+    }
+
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, lutTex);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+    lutSize = targetSize;
+  }
+
+  function initIdentityLut() {
+    const N = 2, data = new Float32Array(24);
+    let i = 0;
+    for (let b = 0; b < N; b++)
+      for (let g = 0; g < N; g++)
+        for (let r = 0; r < N; r++) { data[i++] = r; data[i++] = g; data[i++] = b; }
+    uploadLutToGPU(N, data);
+  }
+
+  function parseCubeText(text) {
+    const lines = text.split(/\r?\n/);
+    let size3D = 0, size1D = 0, title = '';
+    const values = [];
+    for (let raw of lines) {
+      const clean = raw.replace(/#.*$/, '').trim();
+      if (!clean) continue;
+      if (/^TITLE\b/i.test(clean)) { title = clean.replace(/^TITLE\s+/i, '').replace(/^"|"$/g, '').trim(); continue; }
+      if (/^LUT_3D_SIZE\b/i.test(clean)) { size3D = parseInt(clean.split(/\s+/)[1], 10); continue; }
+      if (/^LUT_1D_SIZE\b/i.test(clean)) { size1D = parseInt(clean.split(/\s+/)[1], 10); continue; }
+      if (/^(DOMAIN_MIN|DOMAIN_MAX|LUT_3D_INPUT_RANGE|LUT_1D_INPUT_RANGE)\b/i.test(clean)) continue;
+      const parts = clean.split(/\s+/);
+      if (parts.length >= 3) {
+        const r = parseFloat(parts[0]), g = parseFloat(parts[1]), b = parseFloat(parts[2]);
+        if (!isNaN(r) && !isNaN(g) && !isNaN(b)) values.push(r, g, b);
+      }
+    }
+    if (size3D >= 2) {
+      const expected = size3D * size3D * size3D * 3;
+      if (values.length < expected) throw new Error('Incomplete 3D .cube');
+      return { size: size3D, data: new Float32Array(values.slice(0, expected)), title, kind: `${size3D}³ 3D LUT` };
+    }
+    if (size1D >= 2 && values.length >= size1D * 3) {
+      const N = 17, out = new Float32Array(N * N * N * 3);
+      const sample1D = (val, ch) => {
+        const p = clamp01(val) * (size1D - 1), i0 = Math.floor(p), i1 = Math.min(size1D - 1, i0 + 1), f = p - i0;
+        return values[i0 * 3 + ch] + (values[i1 * 3 + ch] - values[i0 * 3 + ch]) * f;
+      };
+      let o = 0;
+      for (let b = 0; b < N; b++)
+        for (let g = 0; g < N; g++)
+          for (let r = 0; r < N; r++) {
+            out[o++] = sample1D(r / (N - 1), 0);
+            out[o++] = sample1D(g / (N - 1), 1);
+            out[o++] = sample1D(b / (N - 1), 2);
+          }
+      return { size: N, data: out, title, kind: `${size1D} 1D LUT` };
+    }
+    throw new Error('Invalid .cube');
+  }
+
+  function generateProceduralLut(size, fn) {
+    const data = new Float32Array(size * size * size * 3);
+    let idx = 0;
+    for (let b = 0; b < size; b++)
+      for (let g = 0; g < size; g++)
+        for (let r = 0; r < size; r++) {
+          const [nr, ng, nb] = fn(r / (size - 1), g / (size - 1), b / (size - 1));
+          data[idx++] = clamp01(nr); data[idx++] = clamp01(ng); data[idx++] = clamp01(nb);
+        }
+    return data;
+  }
+
+  const BUILTIN_LUTS = [
+    {
+      id: 'cine2383', name: 'Kodak 2383', dot: '#d99b66',
+      fn: (r, g, b) => {
+        const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        const s = x => clamp01(x * x * (3 - 2 * x));
+        return [
+          r * 0.65 + s(r) * 0.35 + (lum - 0.35) * 0.14,
+          g * 0.70 + s(g) * 0.30 + (0.5 - Math.abs(lum - 0.5)) * 0.03,
+          b * 0.68 + s(b) * 0.32 + (0.45 - lum) * 0.16
+        ];
+      }
+    },
+    {
+      id: 'tokyo', name: 'Tokyo Night', dot: '#6d7cff',
+      fn: (r, g, b) => {
+        const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        return [(r * 1.08 + (1 - lum) * 0.04) * 0.98, (g * 0.90 + lum * 0.06) * 0.96, b * 1.15 + (1 - lum) * 0.12];
+      }
+    },
+    {
+      id: 'bleach', name: 'Bleach Silver', dot: '#a1a1aa',
+      fn: (r, g, b) => {
+        const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        const c = x => (x - 0.5) * 1.32 + 0.48;
+        return [c(r * 0.48 + lum * 0.52), c(g * 0.50 + lum * 0.50), c(b * 0.54 + lum * 0.46) + 0.03];
+      }
+    },
+    {
+      id: 'emerald', name: 'Matte Slate', dot: '#5f9ea0',
+      fn: (r, g, b) => {
+        const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        return [0.04 + r * 0.92 + lum * 0.05, 0.06 + g * 0.95 + (1 - lum) * 0.05, 0.07 + b * 0.90 + (1 - lum) * 0.08];
+      }
+    }
+  ];
+
+  // ===== Slider Track Visual Fill Helper =====
+  function paintSliderTrack(input, bipolar) {
+    const min = parseFloat(input.min);
+    const max = parseFloat(input.max);
+    const val = parseFloat(input.value);
+    const pct = ((val - min) / (max - min)) * 100;
+    const base = 'rgba(255, 255, 255, 0.14)';
+    const fill = 'rgba(255, 255, 255, 0.92)';
+
+    if (bipolar && min < 0 && max > 0) {
+      const zeroPct = ((0 - min) / (max - min)) * 100;
+      const start = Math.min(zeroPct, pct);
+      const end = Math.max(zeroPct, pct);
+      input.style.background = `linear-gradient(to right, ${base} 0%, ${base} ${start}%, ${fill} ${start}%, ${fill} ${end}%, ${base} ${end}%, ${base} 100%)`;
+    } else {
+      input.style.background = `linear-gradient(to right, ${fill} 0%, ${fill} ${pct}%, ${base} ${pct}%, ${base} 100%)`;
+    }
+  }
+
+  // ===== Render Loop =====
+  function resizeCanvas(w, h) {
+    const maxDim = 1280;
+    const scale = Math.min(1, maxDim / Math.max(w, h));
+    canvas.width = Math.max(2, Math.round(w * scale));
+    canvas.height = Math.max(2, Math.round(h * scale));
+    gl.viewport(0, 0, canvas.width, canvas.height);
+  }
+
+  function uploadTexture(source) {
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+  }
+
+  function renderFrame() {
+    if (mediaType === 'video' && videoEl && videoEl.readyState >= 2) uploadTexture(videoEl);
+    gl.useProgram(prog);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, lutTex);
+
+    gl.uniform2f(U.u_res, canvas.width, canvas.height);
+    gl.uniform1f(U.u_time, (performance.now() - startTime) * 0.001);
+    gl.uniform1f(U.u_compare, compareMode ? 1.0 : 0.0);
+    gl.uniform1f(U.u_mix, masterMix);
+    gl.uniform1f(U.u_useLut, lutActive ? 1.0 : 0.0);
+    gl.uniform1f(U.u_lutSize, lutSize);
+    gl.uniform1f(U.u_lutIntensity, lutIntensity);
+
+    Object.keys(DEFAULTS).forEach(k => gl.uniform1f(U['u_' + k], state[k]));
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+
+  function loop() {
+    if (mediaType === 'video' || state.grain > 0.001) renderFrame();
+    requestAnimationFrame(loop);
+  }
+
+  // ===== LUT UI =====
+  function updateLutUI() {
+    if (lutActive) {
+      lutFileLabel.textContent = activeLutName;
+      clearLutBtn.style.display = 'inline-flex';
+    } else {
+      lutFileLabel.textContent = 'No LUT applied';
+      lutSizeLabel.textContent = 'Supports 3D & 1D .cube files';
+      clearLutBtn.style.display = 'none';
+    }
+    lutIntensitySlider.value = lutIntensity;
+    lutIntensityBadge.textContent = Math.round(lutIntensity * 100);
+    lutIntensityBadge.classList.toggle('modified', lutIntensity > 0);
+    paintSliderTrack(lutIntensitySlider, false);
+    document.querySelectorAll('.lut-pill').forEach(el => {
+      el.classList.toggle('active', el.dataset.lutId === activeLutId);
+    });
+    updateStatusWhisper();
+  }
+
+  function applyBuiltinLut(lutObj) {
+    uploadLutToGPU(17, generateProceduralLut(17, lutObj.fn));
+    lutActive = true;
+    activeLutId = lutObj.id;
+    activeLutName = lutObj.name;
+    lutSizeLabel.textContent = '17³ Built-in LUT';
+    updateLutUI();
+    renderFrame();
+  }
+
+  function clearLut(silent = false) {
+    lutActive = false;
+    activeLutId = 'none';
+    activeLutName = 'None';
+    initIdentityLut();
+    updateLutUI();
+    renderFrame();
+    if (!silent) showToast('LUT cleared');
+  }
+
+  function buildBuiltinLutPills() {
+    const grid = document.getElementById('builtinLutGrid');
+    grid.innerHTML = '';
+    BUILTIN_LUTS.forEach(item => {
+      const btn = document.createElement('button');
+      btn.className = 'lut-pill';
+      btn.dataset.lutId = item.id;
+      btn.innerHTML = `<span class="lut-swatch" style="background:${item.dot}"></span><span>${item.name}</span>`;
+      btn.addEventListener('click', () => activeLutId === item.id ? clearLut() : applyBuiltinLut(item));
+      grid.appendChild(btn);
+    });
+  }
+
+  uploadLutBtn.addEventListener('click', () => lutInput.click());
+  clearLutBtn.addEventListener('click', () => clearLut());
+
+  lutInput.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = parseCubeText(String(reader.result || ''));
+        uploadLutToGPU(parsed.size, parsed.data);
+        lutActive = true;
+        activeLutId = 'custom';
+        activeLutName = parsed.title || file.name.replace(/\.cube$/i, '');
+        lutSizeLabel.textContent = parsed.kind;
+        updateLutUI();
+        renderFrame();
+        showToast(`LUT loaded: ${activeLutName}`);
+      } catch {
+        showToast('Invalid .cube file');
+      } finally {
+        lutInput.value = '';
+      }
+    };
+    reader.readAsText(file);
+  });
+
+  downloadSampleLutBtn.addEventListener('click', () => {
+    const N = 17, data = generateProceduralLut(N, BUILTIN_LUTS[0].fn);
+    const out = ['# VORTEX Minimal', 'TITLE "Kodak 2383"', `LUT_3D_SIZE ${N}`, 'DOMAIN_MIN 0.0 0.0 0.0', 'DOMAIN_MAX 1.0 1.0 1.0', ''];
+    for (let i = 0; i < data.length; i += 3) out.push(`${data[i].toFixed(5)} ${data[i+1].toFixed(5)} ${data[i+2].toFixed(5)}`);
+    triggerDownload(new Blob([out.join('\n')], { type: 'text/plain' }), 'Vortex_Kodak_2383.cube');
+    showToast('Sample .cube downloaded');
+  });
+
+  lutIntensitySlider.addEventListener('input', () => {
+    lutIntensity = parseFloat(lutIntensitySlider.value);
+    lutIntensityBadge.textContent = Math.round(lutIntensity * 100);
+    lutIntensityBadge.classList.toggle('modified', lutIntensity > 0);
+    paintSliderTrack(lutIntensitySlider, false);
+    renderFrame();
+  });
+  lutIntensityBadge.addEventListener('click', () => {
+    lutIntensity = 1.0;
+    updateLutUI();
+    renderFrame();
+  });
+
+  // ===== Presets Filmstrip & Custom Save =====
+  function loadCustomPresets() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      customPresets = Array.isArray(parsed) ? parsed : [];
+    } catch { customPresets = []; }
+  }
+  function persistCustomPresets() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(customPresets)); }
+    catch { showToast('Storage full'); }
+  }
+
+  const presetStrip = document.getElementById('presetStrip');
+  const sliderInputs = {}, sliderBadges = {}, sliderBipolar = {};
+
+  function renderPresetStrip() {
+    presetStrip.innerHTML = '';
+
+    // "+ Save" tile
+    const addTile = document.createElement('button');
+    addTile.className = 'preset-tile preset-tile-add';
+    addTile.innerHTML = `
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      <span>Save</span>
+    `;
+    addTile.addEventListener('click', openSaveModal);
+    presetStrip.appendChild(addTile);
+
+    // User Saved Presets
+    customPresets.forEach((p, idx) => {
+      const key = 'custom:' + p.id;
+      const tile = document.createElement('div');
+      tile.className = 'preset-tile' + (key === activePresetKey ? ' active' : '');
+      tile.innerHTML = `
+        <div class="tile-tone" style="background:${p.tone || CUSTOM_TONES[idx % CUSTOM_TONES.length]}">
+          <span class="tile-code">MY</span>
+        </div>
+        <div class="tile-footer"><span class="tile-name"></span></div>
+        <button class="tile-del" title="Delete">×</button>
+      `;
+      tile.querySelector('.tile-name').textContent = p.name;
+      tile.addEventListener('click', (e) => {
+        if (e.target.closest('.tile-del')) return;
+        applyPresetObj(p, key);
+        if (p.builtinLutId && p.builtinLutId !== 'none') {
+          const found = BUILTIN_LUTS.find(l => l.id === p.builtinLutId);
+          if (found) { lutIntensity = typeof p.lutIntensity === 'number' ? p.lutIntensity : 1.0; applyBuiltinLut(found); }
+        }
+      });
+      tile.querySelector('.tile-del').addEventListener('click', (e) => {
+        e.stopPropagation();
+        customPresets = customPresets.filter(i => i.id !== p.id);
+        persistCustomPresets();
+        if (activePresetKey === key) { activePresetKey = 'custom:unsaved'; activePresetLabel = 'Custom'; updateStatusWhisper(); }
+        renderPresetStrip();
+        showToast('Preset deleted');
+      });
+      presetStrip.appendChild(tile);
+    });
+
+    // Built-in Editorial Presets
+    PRESETS.forEach(p => {
+      const key = 'builtin:' + p.name;
+      const tile = document.createElement('div');
+      tile.className = 'preset-tile' + (key === activePresetKey ? ' active' : '');
+      tile.innerHTML = `
+        <div class="tile-tone" style="background:${p.tone}">
+          <span class="tile-code">${p.code}</span>
+        </div>
+        <div class="tile-footer"><span class="tile-name">${p.name}</span></div>
+      `;
+      tile.addEventListener('click', () => applyPresetObj(p, key));
+      presetStrip.appendChild(tile);
+    });
+  }
+
+  function applyPresetObj(preset, key) {
+    Object.assign(state, DEFAULTS, preset.vals);
+    activePresetKey = key;
+    activePresetLabel = preset.name;
+    masterMix = 1.0;
+    syncMixUI();
+    syncSlidersUI();
+    renderPresetStrip();
+    updateStatusWhisper();
+    renderFrame();
+  }
+
+  function syncMixUI() {
+    mixSlider.value = masterMix;
+    mixValBadge.textContent = Math.round(masterMix * 100);
+    mixValBadge.classList.toggle('modified', masterMix < 0.999);
+    paintSliderTrack(mixSlider, false);
+  }
+
+  mixSlider.addEventListener('input', () => {
+    masterMix = parseFloat(mixSlider.value);
+    syncMixUI();
+    renderFrame();
+  });
+  mixValBadge.addEventListener('click', () => {
+    masterMix = 1.0;
+    syncMixUI();
+    renderFrame();
+  });
+
+  function openSaveModal() {
+    customPresetNameInput.value = '';
+    savePresetModal.classList.add('open');
+    setTimeout(() => customPresetNameInput.focus(), 60);
+  }
+  document.getElementById('openSavePresetBtn').addEventListener('click', openSaveModal);
+  document.getElementById('cancelSavePresetBtn').addEventListener('click', () => savePresetModal.classList.remove('open'));
+  savePresetModal.addEventListener('click', (e) => { if (e.target === savePresetModal) savePresetModal.classList.remove('open'); });
+
+  function saveCurrentPreset() {
+    const name = customPresetNameInput.value.trim();
+    if (!name) return showToast('Enter a preset name');
+    const item = {
+      id: Date.now().toString(36),
+      name,
+      tone: CUSTOM_TONES[customPresets.length % CUSTOM_TONES.length],
+      vals: { ...state },
+      builtinLutId: activeLutId !== 'custom' ? activeLutId : 'none',
+      lutIntensity
+    };
+    customPresets.unshift(item);
+    persistCustomPresets();
+    activePresetKey = 'custom:' + item.id;
+    activePresetLabel = name;
+    renderPresetStrip();
+    updateStatusWhisper();
+    savePresetModal.classList.remove('open');
+    showToast(`Saved "${name}"`);
+  }
+  document.getElementById('confirmSavePresetBtn').addEventListener('click', saveCurrentPreset);
+  customPresetNameInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') saveCurrentPreset(); });
+
+  // ===== Precision Sliders =====
+  function formatVal(val) {
+    const n = Math.round(val * 100);
+    return (n > 0 ? '+' : '') + n;
+  }
+
+  function buildSliderGroup(containerId, items) {
+    const wrap = document.getElementById(containerId);
+    wrap.innerHTML = '';
+    items.forEach(item => {
+      const zeroPct = item.bipolar ? ((0 - item.min) / (item.max - item.min)) * 100 : null;
+      const row = document.createElement('div');
+      row.className = 'slider-row';
+      row.innerHTML = `
+        <div class="slider-head">
+          <span class="slider-label">${item.label}</span>
+          <span class="slider-val">${formatVal(state[item.key])}</span>
+        </div>
+        <div class="slider-track-wrap">
+          ${zeroPct !== null ? `<span class="slider-zero-tick" style="left:${zeroPct}%"></span>` : ''}
+          <input type="range" min="${item.min}" max="${item.max}" step="${item.step}" value="${state[item.key]}" />
+        </div>
+      `;
+      const input = row.querySelector('input');
+      const badge = row.querySelector('.slider-val');
+      sliderInputs[item.key] = input;
+      sliderBadges[item.key] = badge;
+      sliderBipolar[item.key] = item.bipolar;
+
+      const updateOne = () => {
+        badge.textContent = formatVal(state[item.key]);
+        badge.classList.toggle('modified', Math.abs(state[item.key]) > 0.004);
+        paintSliderTrack(input, item.bipolar);
+      };
+      updateOne();
+
+      input.addEventListener('input', () => {
+        state[item.key] = parseFloat(input.value);
+        updateOne();
+        activePresetKey = 'custom:unsaved';
+        activePresetLabel = 'Custom';
+        document.querySelectorAll('.preset-tile').forEach(c => c.classList.remove('active'));
+        updateStatusWhisper();
+        renderFrame();
+      });
+
+      badge.addEventListener('click', () => {
+        state[item.key] = DEFAULTS[item.key];
+        input.value = DEFAULTS[item.key];
+        updateOne();
+        renderFrame();
+      });
+
+      wrap.appendChild(row);
+    });
+  }
+
+  function syncSlidersUI() {
+    Object.keys(DEFAULTS).forEach(k => {
+      if (sliderInputs[k]) {
+        sliderInputs[k].value = state[k];
+        sliderBadges[k].textContent = formatVal(state[k]);
+        sliderBadges[k].classList.toggle('modified', Math.abs(state[k]) > 0.004);
+        paintSliderTrack(sliderInputs[k], sliderBipolar[k]);
+      }
+    });
+  }
+
+  // ===== Bottom Navigation =====
+  document.querySelectorAll('.nav-item').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+    });
+  });
+
+  // ===== Compare & Reset =====
+  const startCompare = (e) => { e.preventDefault(); compareMode = true; compareBtn.classList.add('active'); renderFrame(); };
+  const stopCompare  = ()  => { if (!compareMode) return; compareMode = false; compareBtn.classList.remove('active'); renderFrame(); };
+  compareBtn.addEventListener('mousedown', startCompare);
+  compareBtn.addEventListener('touchstart', startCompare, { passive: false });
+  window.addEventListener('mouseup', stopCompare);
+  window.addEventListener('touchend', stopCompare);
+  window.addEventListener('touchcancel', stopCompare);
+
+  resetBtn.addEventListener('click', () => {
+    applyPresetObj(PRESETS[0], 'builtin:Original');
+    clearLut(true);
+    showToast('Reset to original');
+  });
+
+  // ===== Media Upload & Video Controls =====
+  const PLAY_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M7 5.5v13l11-6.5-11-6.5z"/></svg>';
+  const PAUSE_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
+  const MUTE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>';
+  const SOUND_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
+
+  uploadBtn.addEventListener('click', () => mediaInput.click());
+
+  mediaInput.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+
+    if (videoEl) { videoEl.pause(); videoEl.src = ''; videoEl = null; }
+
+    if (file.type.startsWith('video/')) {
+      const v = document.createElement('video');
+      v.src = url; v.loop = true; v.muted = true; v.playsInline = true; v.crossOrigin = 'anonymous';
+      v.addEventListener('loadedmetadata', () => {
+        videoEl = v; mediaType = 'video';
+        resizeCanvas(v.videoWidth || 720, v.videoHeight || 1280);
+        videoBar.classList.add('show');
+        playPauseBtn.innerHTML = PAUSE_SVG;
+        muteBtn.innerHTML = MUTE_SVG;
+        v.play().catch(() => {});
+        showToast('Video loaded');
+      });
+    } else {
+      const img = new Image();
+      img.onload = () => {
+        mediaType = 'image';
+        videoBar.classList.remove('show');
+        resizeCanvas(img.naturalWidth, img.naturalHeight);
+        uploadTexture(img);
+        renderFrame();
+        showToast('Photo loaded');
+      };
+      img.src = url;
+    }
+  });
+
+  playPauseBtn.addEventListener('click', () => {
+    if (!videoEl) return;
+    if (videoEl.paused) { videoEl.play(); playPauseBtn.innerHTML = PAUSE_SVG; }
+    else { videoEl.pause(); playPauseBtn.innerHTML = PLAY_SVG; }
+  });
+
+  muteBtn.addEventListener('click', () => {
+    if (!videoEl) return;
+    videoEl.muted = !videoEl.muted;
+    muteBtn.innerHTML = videoEl.muted ? MUTE_SVG : SOUND_SVG;
+  });
+
+  // ===== Share / Import VTX Code =====
+  function encodePreset() {
+    const compact = {};
+    Object.keys(DEFAULTS).forEach(k => { if (Math.abs(state[k]) > 0.001) compact[k] = Number(state[k].toFixed(3)); });
+    return 'VTX-' + btoa(JSON.stringify(compact));
+  }
+
+  shareBtn.addEventListener('click', () => {
+    presetCodeBox.value = encodePreset();
+    shareModal.classList.add('open');
+  });
+  document.getElementById('closeModalBtn').addEventListener('click', () => shareModal.classList.remove('open'));
+  shareModal.addEventListener('click', (e) => { if (e.target === shareModal) shareModal.classList.remove('open'); });
+
+  document.getElementById('copyCodeBtn').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(presetCodeBox.value.trim()); }
+    catch { presetCodeBox.select(); document.execCommand('copy'); }
+    showToast('Code copied');
+  });
+
+  document.getElementById('applyCodeBtn').addEventListener('click', () => {
+    try {
+      const parsed = JSON.parse(atob(presetCodeBox.value.trim().replace(/^VTX-/, '')));
+      Object.assign(state, DEFAULTS);
+      Object.keys(DEFAULTS).forEach(k => { if (typeof parsed[k] === 'number' && !isNaN(parsed[k])) state[k] = parsed[k]; });
+      activePresetKey = 'custom:imported';
+      activePresetLabel = 'Imported';
+      syncSlidersUI();
+      renderPresetStrip();
+      updateStatusWhisper();
+      renderFrame();
+      shareModal.classList.remove('open');
+      showToast('Preset applied');
+    } catch { showToast('Invalid preset code'); }
+  });
+
+  // ===== Export =====
+  function triggerDownload(blob, filename) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  }
+
+  exportBtn.addEventListener('click', () => {
+    if (mediaType === 'video' && videoEl) {
+      if (isRecording && mediaRecorder) { mediaRecorder.stop(); return; }
+      if (typeof MediaRecorder === 'undefined' || !canvas.captureStream) return showToast('Video export unavailable');
+      const stream = canvas.captureStream(30);
+      const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
+      const chunks = [];
+      mediaRecorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 6000000 });
+      mediaRecorder.ondataavailable = (ev) => { if (ev.data.size > 0) chunks.push(ev.data); };
+      mediaRecorder.onstop = () => {
+        isRecording = false;
+        exportBtn.textContent = 'Export';
+        exportBtn.classList.remove('recording');
+        triggerDownload(new Blob(chunks, { type: mime }), 'vortex-grade.webm');
+        showToast('Video saved');
+      };
+      videoEl.currentTime = 0; videoEl.play();
+      mediaRecorder.start();
+      isRecording = true;
+      exportBtn.textContent = 'Stop';
+      exportBtn.classList.add('recording');
+      showToast('Recording… tap Stop to save');
+    } else {
+      renderFrame();
+      canvas.toBlob((blob) => {
+        if (!blob) return showToast('Export failed');
+        triggerDownload(blob, 'vortex-grade.png');
+        showToast('Image saved');
+      }, 'image/png', 1.0);
+    }
+  });
+
+  // ===== Boot =====
+  initIdentityLut();
+  loadCustomPresets();
+  buildBuiltinLutPills();
+  updateLutUI();
+  syncMixUI();
+
+  const demo = createDemoCanvas();
+  resizeCanvas(demo.width, demo.height);
+  uploadTexture(demo);
+
+  buildSliderGroup('lightSliders', SLIDER_GROUPS.light);
+  buildSliderGroup('colorSliders', SLIDER_GROUPS.color);
+  buildSliderGroup('fxSliders', SLIDER_GROUPS.fx);
+  renderPresetStrip();
+  updateStatusWhisper();
+  renderFrame();
+  loop();
+})();
+</script>
 </body>
 </html>
