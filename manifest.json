@@ -2,7 +2,7 @@
   "id": "/vortex-cc/",
   "name": "VORTEX CC \u2014 Minimal Color Grading",
   "short_name": "VORTEX",
-  "description": "Minimalist real-time GPU color grading studio with 3D .cube LUTs, RGB Curves, Split Toning, and video export.",
+  "description": "Minimalist real-time GPU color grading studio with 8-color HSL Mixer, Crop Ratio, RGB Curves, Split Toning, 3D .cube LUTs, and video export.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

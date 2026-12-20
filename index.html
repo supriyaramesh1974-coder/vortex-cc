@@ -7,11 +7,11 @@
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-<meta name="description" content="Minimalist real-time GPU color grading studio with RGB Curves, Split Toning, 3D .cube LUTs, and video export." />
+<meta name="description" content="Minimalist real-time GPU color grading studio with 8-color HSL Mixer, Crop Ratio, RGB Curves, Split Toning, 3D .cube LUTs, and video export." />
 <link rel="manifest" href="./manifest.json" />
 <link rel="icon" type="image/svg+xml" href="./icon.svg" />
 <link rel="apple-touch-icon" href="./icon-192.png" />
-<title>VORTEX — Pro Minimal Color Grading</title>
+<title>VORTEX v4 — Minimal Color Grading</title>
 <style>
   :root {
     --bg: #000000;
@@ -166,7 +166,7 @@
 
   canvas#glCanvas {
     max-width: 100%;
-    max-height: calc(100dvh - 320px);
+    max-height: calc(100dvh - 332px);
     width: auto;
     height: auto;
     background: #050506;
@@ -359,7 +359,7 @@
   }
 
   .panel-body {
-    height: 226px;
+    height: 234px;
     overflow-y: auto;
     padding: 13px 16px 10px;
     -webkit-overflow-scrolling: touch;
@@ -472,11 +472,11 @@
     border: none;
     background: transparent;
     color: var(--muted);
-    font-size: 9.5px;
+    font-size: 9px;
     font-weight: 600;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.07em;
     text-transform: uppercase;
-    padding: 4px 10px;
+    padding: 4px 8.5px;
     border-radius: 999px;
     cursor: pointer;
     transition: all 0.15s ease;
@@ -684,10 +684,138 @@
   .lut-pill.active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
   .lut-swatch { width: 9px; height: 9px; border-radius: 50%; }
 
-  /* ===== Bottom Navigation Bar (6 Clean Minimal Tabs) ===== */
+  /* ===== HSL 8-Color Mixer ===== */
+  .hsl-dots-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    margin-bottom: 10px;
+    padding: 2px 2px 6px;
+  }
+  .hsl-dot-btn {
+    position: relative;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    cursor: pointer;
+    transition: transform 0.12s ease, box-shadow 0.15s ease;
+    flex-shrink: 0;
+  }
+  .hsl-dot-btn:active { transform: scale(0.9); }
+  .hsl-dot-btn.active {
+    box-shadow: 0 0 0 2px #0a0a0c, 0 0 0 3.5px #ffffff;
+    border-color: transparent;
+  }
+  .hsl-dot-btn.modified::after {
+    content: "";
+    position: absolute;
+    bottom: -7px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: #ffffff;
+  }
+  .hsl-meta-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .hsl-active-label {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--text);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  /* ===== Crop Ratio Controls ===== */
+  .crop-ratios {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    margin-bottom: 11px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .crop-ratios::-webkit-scrollbar { display: none; }
+  .crop-ratio-btn {
+    flex: 0 0 auto;
+    height: 29px;
+    padding: 0 11px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text-2);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .crop-ratio-btn.active {
+    background: var(--accent);
+    color: var(--accent-ink);
+    border-color: var(--accent);
+  }
+  .crop-head-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .crop-chip-btn {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text-2);
+    font-size: 9.5px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 4px 9px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .crop-chip-btn.active {
+    background: var(--accent);
+    color: var(--accent-ink);
+    border-color: var(--accent);
+  }
+  .crop-hint {
+    font-size: 9.5px;
+    color: var(--muted);
+    letter-spacing: 0.03em;
+    text-align: center;
+    margin-top: 2px;
+  }
+
+  /* Subtle Rule-of-Thirds Grid Overlay during Crop tab */
+  .crop-grid-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    display: none;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    border-radius: 6px;
+  }
+  .crop-grid-overlay.show { display: block; }
+  .crop-grid-overlay i {
+    position: absolute;
+    background: rgba(255, 255, 255, 0.22);
+  }
+  .crop-grid-overlay .v1 { top: 0; bottom: 0; left: 33.333%; width: 1px; }
+  .crop-grid-overlay .v2 { top: 0; bottom: 0; left: 66.666%; width: 1px; }
+  .crop-grid-overlay .h1 { left: 0; right: 0; top: 33.333%; height: 1px; }
+  .crop-grid-overlay .h2 { left: 0; right: 0; top: 66.666%; height: 1px; }
+
+  /* ===== Bottom Navigation Bar (7 Clean Minimal Tabs) ===== */
   .bottom-nav {
     display: grid;
-    grid-template-columns: repeat(6, 1fr);
+    grid-template-columns: repeat(7, 1fr);
     border-top: 1px solid var(--border);
     background: #050507;
     padding: 6px 2px 8px;
@@ -695,10 +823,10 @@
   .nav-item {
     background: none; border: none; color: var(--muted);
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 4px; padding: 4px 0; cursor: pointer; transition: color 0.15s ease;
+    gap: 3px; padding: 4px 0; cursor: pointer; transition: color 0.15s ease;
   }
-  .nav-item svg { width: 16px; height: 16px; stroke-width: 1.6; }
-  .nav-item span { font-size: 8.5px; font-weight: 500; letter-spacing: 0.05em; text-transform: uppercase; }
+  .nav-item svg { width: 15px; height: 15px; stroke-width: 1.6; }
+  .nav-item span { font-size: 7.8px; font-weight: 500; letter-spacing: 0.03em; text-transform: uppercase; }
   .nav-item.active { color: var(--text); }
 
   /* ===== Modals ===== */
@@ -800,6 +928,9 @@
 
     <div class="canvas-stage" id="canvasStage">
       <canvas id="glCanvas"></canvas>
+      <div class="crop-grid-overlay" id="cropGridOverlay">
+        <i class="v1"></i><i class="v2"></i><i class="h1"></i><i class="h2"></i>
+      </div>
       <div class="split-overlay" id="splitOverlay">
         <span class="split-tag left">ORIG</span>
         <span class="split-tag right">EDIT</span>
@@ -901,13 +1032,14 @@
         <div id="lightSliders"></div>
       </div>
 
-      <!-- Color Tab (Balance + Split Toning Switch) -->
+      <!-- Color Tab (Balance + Split Tone + 8-Color HSL Mixer) -->
       <div class="tab-content" id="tab-color">
         <div class="st-header-row">
-          <span class="micro-label">Color Grade</span>
+          <span class="micro-label">Color</span>
           <div class="seg-bar">
             <button class="seg-btn active" data-sub="balance">Balance</button>
-            <button class="seg-btn" data-sub="split">Split Tone</button>
+            <button class="seg-btn" data-sub="split">Split</button>
+            <button class="seg-btn" data-sub="hsl">HSL</button>
           </div>
         </div>
         <div id="colorBalancePane">
@@ -915,6 +1047,14 @@
         </div>
         <div id="colorSplitPane" style="display:none;">
           <div id="splitToneSliders"></div>
+        </div>
+        <div id="colorHslPane" style="display:none;">
+          <div class="hsl-dots-row" id="hslDotsRow"></div>
+          <div class="hsl-meta-row">
+            <span class="hsl-active-label" id="hslActiveLabel">Orange · Skin</span>
+            <button class="text-action" id="resetHslBandBtn">Reset Color</button>
+          </div>
+          <div id="hslSliders"></div>
         </div>
       </div>
 
@@ -933,6 +1073,28 @@
           <canvas id="curveCanvas" width="320" height="170"></canvas>
           <span class="curve-hint">Tap to add point · Drag to shape · Double-tap point to remove</span>
         </div>
+      </div>
+
+      <!-- Crop Ratio Tab -->
+      <div class="tab-content" id="tab-crop">
+        <div class="filmstrip-head">
+          <span class="micro-label">Crop Ratio</span>
+          <div class="crop-head-actions">
+            <button class="crop-chip-btn" id="flipHBtn">Flip H</button>
+            <button class="text-action" id="resetCropBtn">Reset</button>
+          </div>
+        </div>
+        <div class="crop-ratios" id="cropRatioRow">
+          <button class="crop-ratio-btn active" data-crop="orig">Orig</button>
+          <button class="crop-ratio-btn" data-crop="9:16">9:16</button>
+          <button class="crop-ratio-btn" data-crop="4:5">4:5</button>
+          <button class="crop-ratio-btn" data-crop="1:1">1:1</button>
+          <button class="crop-ratio-btn" data-crop="4:3">4:3</button>
+          <button class="crop-ratio-btn" data-crop="16:9">16:9</button>
+          <button class="crop-ratio-btn" data-crop="2.39:1">2.39:1</button>
+        </div>
+        <div id="cropSliders"></div>
+        <div class="crop-hint">Drag preview directly to reposition frame</div>
       </div>
 
       <!-- FX Tab -->
@@ -996,6 +1158,14 @@
         <span>Curves</span>
       </button>
 
+      <button class="nav-item" data-tab="crop">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6.13 1L6 16a2 2 0 0 0 2 2h15"/>
+          <path d="M1 6.13L16 6a2 2 0 0 1 2 2v15"/>
+        </svg>
+        <span>Crop</span>
+      </button>
+
       <button class="nav-item" data-tab="fx">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
           <path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z"/>
@@ -1010,7 +1180,7 @@
 <div class="modal-backdrop" id="savePresetModal">
   <div class="modal">
     <h3>Save Preset</h3>
-    <p>Store your current grading, curves, split tone, and LUT adjustments on this device.</p>
+    <p>Store your current grading, HSL, curves, split tone, and LUT adjustments on this device.</p>
     <input type="text" id="customPresetNameInput" placeholder="Preset name (e.g. Dusk Film)" maxlength="20" />
     <div class="modal-actions">
       <button class="minimal-btn ghost" id="cancelSavePresetBtn">Cancel</button>
@@ -1093,6 +1263,54 @@
     hiHue: 0.09,
     hiSat: 0,
     balance: 0
+  };
+
+  // 8-Color HSL Mixer Bands (Red, Orange/Skin, Yellow, Green, Aqua, Blue, Purple, Magenta)
+  const HSL_BANDS = [
+    { key: 'red',     label: 'Red',           swatch: '#ef4444' },
+    { key: 'orange',  label: 'Orange · Skin', swatch: '#f97316' },
+    { key: 'yellow',  label: 'Yellow',        swatch: '#eab308' },
+    { key: 'green',   label: 'Green',         swatch: '#22c55e' },
+    { key: 'aqua',    label: 'Aqua',          swatch: '#06b6d4' },
+    { key: 'blue',    label: 'Blue',          swatch: '#3b82f6' },
+    { key: 'purple',  label: 'Purple',        swatch: '#a855f7' },
+    { key: 'magenta', label: 'Magenta',       swatch: '#ec4899' }
+  ];
+
+  function defaultHsl() {
+    const obj = {};
+    HSL_BANDS.forEach(b => { obj[b.key] = { h: 0, s: 0, l: 0 }; });
+    return obj;
+  }
+  function cloneHsl(src) {
+    const out = defaultHsl();
+    if (!src) return out;
+    HSL_BANDS.forEach(b => {
+      if (src[b.key]) {
+        out[b.key] = {
+          h: Number(src[b.key].h) || 0,
+          s: Number(src[b.key].s) || 0,
+          l: Number(src[b.key].l) || 0
+        };
+      }
+    });
+    return out;
+  }
+  function isBandModified(v) {
+    return Math.abs(v.h) > 0.004 || Math.abs(v.s) > 0.004 || Math.abs(v.l) > 0.004;
+  }
+  function isAnyHslModified() {
+    return HSL_BANDS.some(b => isBandModified(hslState[b.key]));
+  }
+
+  const CROP_RATIOS = {
+    'orig': null,
+    '9:16': 9 / 16,
+    '4:5': 4 / 5,
+    '1:1': 1,
+    '4:3': 4 / 3,
+    '16:9': 16 / 9,
+    '2.39:1': 2.39
   };
 
   function defaultCurvePts() {
@@ -1182,6 +1400,19 @@
       tone: 'linear-gradient(160deg, #44403c, #1c1917)',
       vals: { ...DEFAULTS, exposure: -0.04, contrast: -0.06, blacks: 0.14, saturation: -0.26, temperature: 0.18, glow: 0.22, halation: 0.28, grain: 0.22, vignette: 0.50 },
       split: { shHue: 0.11, shSat: 0.14, hiHue: 0.10, hiSat: 0.18, balance: 0.1 }
+    },
+    {
+      code: 'P8', name: 'Soft HSL',
+      tone: 'linear-gradient(160deg, #52616b, #28313b)',
+      vals: { ...DEFAULTS, exposure: 0.08, contrast: 0.14, highlights: -0.18, shadows: 0.22, blacks: 0.04, glow: 0.18, sharpen: 0.45, vignette: 0.20 },
+      split: { shHue: 0.56, shSat: 0.16, hiHue: 0.09, hiSat: 0.16, balance: 0.05 },
+      hsl: {
+        orange: { h: -0.06, s: -0.10, l: 0.24 },
+        yellow: { h: -0.20, s: -0.25, l: 0.10 },
+        green:  { h: 0.35,  s: -0.45, l: -0.15 },
+        aqua:   { h: -0.12, s: 0.20,  l: -0.10 },
+        blue:   { h: -0.15, s: -0.20, l: -0.22 }
+      }
     }
   ];
 
@@ -1194,9 +1425,21 @@
 
   const state = { ...PRESETS[1].vals };
   const splitTone = { ...DEFAULT_SPLIT };
+  let hslState = defaultHsl();
+  let activeHslBand = 'orange';
   let curves = defaultCurves();
   let activeCurveCh = 'm';
   let aspectBarMode = 0; // 0=Off, 1=16:9, 2=2.39:1
+
+  // Real Crop Ratio State
+  let srcWidth = 960;
+  let srcHeight = 1200;
+  let cropRatio = 'orig';
+  let cropZoom = 1.0;
+  let cropPanX = 0.0;
+  let cropPanY = 0.0;
+  let flipX = false;
+  let activeMainTab = 'presets';
 
   let masterMix = 1.0;
   let activePresetKey = 'builtin:4K HDR';
@@ -1229,6 +1472,8 @@
   const canvas = document.getElementById('glCanvas');
   const canvasStage = document.getElementById('canvasStage');
   const splitOverlay = document.getElementById('splitOverlay');
+  const cropGridOverlay = document.getElementById('cropGridOverlay');
+  const flipHBtn = document.getElementById('flipHBtn');
   const splitLine = document.getElementById('splitLine');
   const splitHandle = document.getElementById('splitHandle');
   const splitToggleBtn = document.getElementById('splitToggleBtn');
@@ -1289,7 +1534,8 @@
   // ===== History Snapshot System =====
   function makeSnapshot() {
     return JSON.stringify({
-      state, splitTone, curves, masterMix, lutIntensity, aspectBarMode,
+      state, splitTone, hslState, curves, masterMix, lutIntensity, aspectBarMode,
+      cropRatio, cropZoom, cropPanX, cropPanY, flipX,
       activePresetKey, activePresetLabel
     });
   }
@@ -1321,10 +1567,19 @@
       const s = JSON.parse(snapStr);
       Object.assign(state, DEFAULTS, s.state || {});
       Object.assign(splitTone, DEFAULT_SPLIT, s.splitTone || {});
+      hslState = cloneHsl(s.hslState);
       curves = s.curves ? cloneCurves(s.curves) : defaultCurves();
       masterMix = typeof s.masterMix === 'number' ? s.masterMix : 1.0;
       lutIntensity = typeof s.lutIntensity === 'number' ? s.lutIntensity : 1.0;
       aspectBarMode = typeof s.aspectBarMode === 'number' ? s.aspectBarMode : 0;
+      if (!isRecording) {
+        cropRatio = s.cropRatio || 'orig';
+        cropZoom = typeof s.cropZoom === 'number' ? s.cropZoom : 1.0;
+        cropPanX = typeof s.cropPanX === 'number' ? s.cropPanX : 0.0;
+        cropPanY = typeof s.cropPanY === 'number' ? s.cropPanY : 0.0;
+        flipX = Boolean(s.flipX);
+        applyCropDimensions();
+      }
       activePresetKey = s.activePresetKey || 'custom:unsaved';
       activePresetLabel = s.activePresetLabel || 'Custom';
 
@@ -1386,11 +1641,16 @@
     uniform sampler2D u_lutTex;
     uniform sampler2D u_curveTex;
     uniform vec2 u_res;
+    uniform vec2 u_srcRes;
     uniform float u_time;
     uniform float u_compare;
     uniform float u_splitPos;
     uniform float u_mix;
     uniform float u_aspectBar;
+    uniform float u_cropZoom;
+    uniform float u_cropPanX;
+    uniform float u_cropPanY;
+    uniform float u_flipX;
 
     uniform float u_useLut;
     uniform float u_lutSize;
@@ -1420,11 +1680,122 @@
     uniform float u_hiSat;
     uniform float u_stBalance;
 
+    uniform float u_useHsl;
+    uniform vec3 u_hsl0;
+    uniform vec3 u_hsl1;
+    uniform vec3 u_hsl2;
+    uniform vec3 u_hsl3;
+    uniform vec3 u_hsl4;
+    uniform vec3 u_hsl5;
+    uniform vec3 u_hsl6;
+    uniform vec3 u_hsl7;
+
     varying vec2 v_uv;
 
     float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
     float rand(vec2 co) { return fract(sin(dot(co.xy, vec2(12.9898, 78.233))) * 43758.5453); }
-    vec3 sampleBase(vec2 uv) { return texture2D(u_tex, clamp(uv, 0.001, 0.999)).rgb; }
+
+    vec2 mapCropUV(vec2 outUV) {
+      vec2 uv = outUV - 0.5;
+      float srcAspect = u_srcRes.x / max(u_srcRes.y, 1.0);
+      float outAspect = u_res.x / max(u_res.y, 1.0);
+      vec2 scale = vec2(1.0);
+      if (outAspect > srcAspect) {
+        scale.y = srcAspect / outAspect;
+      } else {
+        scale.x = outAspect / srcAspect;
+      }
+      scale /= max(u_cropZoom, 1.0);
+      vec2 maxPan = max((vec2(1.0) - scale) * 0.5, vec2(0.0));
+      vec2 offset = vec2(u_cropPanX, u_cropPanY) * maxPan;
+      vec2 srcUV = uv * scale + 0.5 + offset;
+      if (u_flipX > 0.5) srcUV.x = 1.0 - srcUV.x;
+      return clamp(srcUV, 0.001, 0.999);
+    }
+
+    vec3 sampleBase(vec2 uv) {
+      return texture2D(u_tex, mapCropUV(clamp(uv, 0.001, 0.999))).rgb;
+    }
+
+    vec3 rgb2hsl(vec3 c) {
+      float cMax = max(c.r, max(c.g, c.b));
+      float cMin = min(c.r, min(c.g, c.b));
+      float d = cMax - cMin;
+      float l = 0.5 * (cMax + cMin);
+      float s = 0.0;
+      float h = 0.0;
+      if (d > 0.00001) {
+        s = l > 0.5 ? d / max(2.0 - cMax - cMin, 0.00001) : d / max(cMax + cMin, 0.00001);
+        if (cMax == c.r) {
+          h = mod((c.g - c.b) / d + (c.g < c.b ? 6.0 : 0.0), 6.0);
+        } else if (cMax == c.g) {
+          h = (c.b - c.r) / d + 2.0;
+        } else {
+          h = (c.r - c.g) / d + 4.0;
+        }
+        h /= 6.0;
+      }
+      return vec3(h, clamp(s, 0.0, 1.0), clamp(l, 0.0, 1.0));
+    }
+
+    float hue2rgb(float p, float q, float t) {
+      if (t < 0.0) t += 1.0;
+      if (t > 1.0) t -= 1.0;
+      if (t < 1.0 / 6.0) return p + (q - p) * 6.0 * t;
+      if (t < 0.5) return q;
+      if (t < 2.0 / 3.0) return p + (q - p) * (2.0 / 3.0 - t) * 6.0;
+      return p;
+    }
+
+    vec3 hsl2rgb(vec3 hsl) {
+      float h = fract(hsl.x);
+      float s = clamp(hsl.y, 0.0, 1.0);
+      float l = clamp(hsl.z, 0.0, 1.0);
+      if (s < 0.00001) return vec3(l);
+      float q = l < 0.5 ? l * (1.0 + s) : l + s - l * s;
+      float p = 2.0 * l - q;
+      return vec3(
+        hue2rgb(p, q, h + 1.0 / 3.0),
+        hue2rgb(p, q, h),
+        hue2rgb(p, q, h - 1.0 / 3.0)
+      );
+    }
+
+    float hueDist(float h, float c) {
+      float d = abs(h - c);
+      return min(d, 1.0 - d);
+    }
+
+    vec3 applyHslMixer(vec3 rgb) {
+      vec3 hsl = rgb2hsl(clamp(rgb, 0.0, 1.0));
+      float h = hsl.x;
+      float s = hsl.y;
+      float l = hsl.z;
+      float sGate = smoothstep(0.02, 0.16, s);
+      if (sGate <= 0.001) return rgb;
+
+      float w0 = 1.0 - smoothstep(0.0, 0.095, hueDist(h, 0.000));
+      float w1 = 1.0 - smoothstep(0.0, 0.090, hueDist(h, 0.083));
+      float w2 = 1.0 - smoothstep(0.0, 0.115, hueDist(h, 0.167));
+      float w3 = 1.0 - smoothstep(0.0, 0.165, hueDist(h, 0.333));
+      float w4 = 1.0 - smoothstep(0.0, 0.145, hueDist(h, 0.500));
+      float w5 = 1.0 - smoothstep(0.0, 0.145, hueDist(h, 0.625));
+      float w6 = 1.0 - smoothstep(0.0, 0.145, hueDist(h, 0.764));
+      float w7 = 1.0 - smoothstep(0.0, 0.135, hueDist(h, 0.889));
+
+      float wSum = max(w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7, 1.0);
+      vec3 adj = (
+        u_hsl0 * w0 + u_hsl1 * w1 + u_hsl2 * w2 + u_hsl3 * w3 +
+        u_hsl4 * w4 + u_hsl5 * w5 + u_hsl6 * w6 + u_hsl7 * w7
+      ) / wSum;
+
+      hsl.x = fract(h + adj.x * 0.10 * sGate);
+      hsl.y = clamp(s * clamp(1.0 + adj.y * sGate, 0.0, 2.2), 0.0, 1.0);
+      float lMask = smoothstep(0.0, 0.09, l) * (1.0 - smoothstep(0.91, 1.0, l));
+      hsl.z = clamp(l + adj.z * 0.25 * sGate * lMask, 0.0, 1.0);
+
+      return hsl2rgb(hsl);
+    }
 
     vec3 hueToRgb(float h) {
       vec3 p = abs(fract(vec3(h) + vec3(0.0, 2.0/3.0, 1.0/3.0)) * 6.0 - 3.0);
@@ -1544,6 +1915,11 @@
       float sat = max(col.r, max(col.g, col.b)) - min(col.r, min(col.g, col.b));
       col = mix(vec3(gray), col, 1.0 + u_saturation + u_vibrance * (1.0 - sat));
 
+      // 6b. 8-Color HSL Mixer
+      if (u_useHsl > 0.5) {
+        col = applyHslMixer(col);
+      }
+
       // 7. Split Toning (Shadows / Highlights + Balance)
       if (u_shSat > 0.001 || u_hiSat > 0.001) {
         float stLum = clamp(luma(clamp(col, 0.0, 1.0)), 0.0, 1.0);
@@ -1634,8 +2010,10 @@
   gl.uniform1i(gl.getUniformLocation(prog, 'u_curveTex'), 2);
 
   const U = {};
-  ['u_res','u_time','u_compare','u_splitPos','u_mix','u_aspectBar',
-   'u_useLut','u_lutSize','u_lutIntensity','u_useCurve',
+  ['u_res','u_srcRes','u_time','u_compare','u_splitPos','u_mix','u_aspectBar',
+   'u_cropZoom','u_cropPanX','u_cropPanY','u_flipX',
+   'u_useLut','u_lutSize','u_lutIntensity','u_useCurve','u_useHsl',
+   'u_hsl0','u_hsl1','u_hsl2','u_hsl3','u_hsl4','u_hsl5','u_hsl6','u_hsl7',
    'u_exposure','u_contrast','u_highlights','u_shadows','u_blacks',
    'u_saturation','u_vibrance','u_temperature','u_tint','u_clarity',
    'u_sharpen','u_glow','u_halation','u_rgbSplit','u_vignette','u_grain',
@@ -2108,12 +2486,33 @@
   ];
 
   // ===== Render Loop =====
-  function resizeCanvas(w, h) {
+  function getCropOutAspect() {
+    const target = CROP_RATIOS[cropRatio];
+    return target ? target : (srcWidth / Math.max(1, srcHeight));
+  }
+
+  function applyCropDimensions() {
+    if (!srcWidth || !srcHeight) return;
     const maxDim = 1280;
-    const scale = Math.min(1, maxDim / Math.max(w, h));
-    canvas.width = Math.max(2, Math.round((w * scale) / 2) * 2);
-    canvas.height = Math.max(2, Math.round((h * scale) / 2) * 2);
+    const longSide = Math.min(maxDim, Math.max(srcWidth, srcHeight));
+    const aspect = getCropOutAspect();
+    let outW, outH;
+    if (aspect >= 1) {
+      outW = longSide;
+      outH = outW / aspect;
+    } else {
+      outH = longSide;
+      outW = outH * aspect;
+    }
+    canvas.width = Math.max(2, Math.round(outW / 2) * 2);
+    canvas.height = Math.max(2, Math.round(outH / 2) * 2);
     gl.viewport(0, 0, canvas.width, canvas.height);
+  }
+
+  function resizeCanvas(w, h) {
+    srcWidth = Math.max(2, w);
+    srcHeight = Math.max(2, h);
+    applyCropDimensions();
   }
 
   function uploadTexture(source) {
@@ -2138,16 +2537,25 @@
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, curveTex);
 
     gl.uniform2f(U.u_res, canvas.width, canvas.height);
+    gl.uniform2f(U.u_srcRes, srcWidth, srcHeight);
     gl.uniform1f(U.u_time, (performance.now() - startTime) * 0.001);
     gl.uniform1f(U.u_compare, compareMode ? 1.0 : 0.0);
-    // Always disable split-screen line during recording/export so final file is clean!
     gl.uniform1f(U.u_splitPos, (splitActive && !isRecording && !compareMode) ? splitPos : -1.0);
     gl.uniform1f(U.u_mix, masterMix);
     gl.uniform1f(U.u_aspectBar, aspectBarMode);
+    gl.uniform1f(U.u_cropZoom, cropZoom);
+    gl.uniform1f(U.u_cropPanX, cropPanX);
+    gl.uniform1f(U.u_cropPanY, cropPanY);
+    gl.uniform1f(U.u_flipX, flipX ? 1.0 : 0.0);
     gl.uniform1f(U.u_useLut, lutActive ? 1.0 : 0.0);
     gl.uniform1f(U.u_lutSize, lutSize);
     gl.uniform1f(U.u_lutIntensity, lutIntensity);
     gl.uniform1f(U.u_useCurve, curvesActive ? 1.0 : 0.0);
+    gl.uniform1f(U.u_useHsl, isAnyHslModified() ? 1.0 : 0.0);
+    for (let i = 0; i < 8; i++) {
+      const b = hslState[HSL_BANDS[i].key];
+      gl.uniform3f(U['u_hsl' + i], b.h, b.s, b.l);
+    }
 
     gl.uniform1f(U.u_shHue, splitTone.shHue);
     gl.uniform1f(U.u_shSat, splitTone.shSat);
@@ -2165,12 +2573,17 @@
   }
 
   // ===== Split-Screen Swipe Divider Interaction =====
+  function updateCropGridVisual() {
+    cropGridOverlay.classList.toggle('show', activeMainTab === 'crop' && !splitActive && !compareMode && !isRecording);
+  }
+
   function updateSplitVisual() {
     const pct = (splitPos * 100).toFixed(2) + '%';
     splitLine.style.left = pct;
     splitHandle.style.left = pct;
     splitOverlay.classList.toggle('show', splitActive && !isRecording);
     splitToggleBtn.classList.toggle('active', splitActive);
+    updateCropGridVisual();
   }
 
   splitToggleBtn.addEventListener('click', () => {
@@ -2180,6 +2593,9 @@
   });
 
   let draggingSplit = false;
+  let draggingCrop = false;
+  let dragStartX = 0, dragStartY = 0, startPanX = 0, startPanY = 0;
+
   function updateSplitFromPointer(e) {
     const rect = canvas.getBoundingClientRect();
     if (rect.width <= 0) return;
@@ -2189,18 +2605,53 @@
   }
 
   canvasStage.addEventListener('pointerdown', (e) => {
-    if (!splitActive || isRecording) return;
-    draggingSplit = true;
-    canvasStage.setPointerCapture(e.pointerId);
-    updateSplitFromPointer(e);
+    if (isRecording) return;
+    if (splitActive) {
+      draggingSplit = true;
+      canvasStage.setPointerCapture(e.pointerId);
+      updateSplitFromPointer(e);
+    } else if (activeMainTab === 'crop') {
+      draggingCrop = true;
+      dragStartX = e.clientX;
+      dragStartY = e.clientY;
+      startPanX = cropPanX;
+      startPanY = cropPanY;
+      canvasStage.setPointerCapture(e.pointerId);
+    }
   });
   canvasStage.addEventListener('pointermove', (e) => {
-    if (!draggingSplit) return;
-    updateSplitFromPointer(e);
+    if (draggingSplit) {
+      updateSplitFromPointer(e);
+    } else if (draggingCrop) {
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      const srcAspect = srcWidth / Math.max(1, srcHeight);
+      const outAspect = canvas.width / Math.max(1, canvas.height);
+      const scaleX = (outAspect > srcAspect ? 1.0 : outAspect / srcAspect) / Math.max(cropZoom, 1.0);
+      const scaleY = (outAspect > srcAspect ? srcAspect / outAspect : 1.0) / Math.max(cropZoom, 1.0);
+      const maxPanX = (1.0 - scaleX) * 0.5;
+      const maxPanY = (1.0 - scaleY) * 0.5;
+      const dx = e.clientX - dragStartX;
+      const dy = e.clientY - dragStartY;
+      if (maxPanX > 0.002) {
+        cropPanX = Math.max(-1, Math.min(1, startPanX - (dx / rect.width) * (scaleX / maxPanX)));
+      }
+      if (maxPanY > 0.002) {
+        cropPanY = Math.max(-1, Math.min(1, startPanY - (dy / rect.height) * (scaleY / maxPanY)));
+      }
+      syncCropUI();
+      renderFrame();
+    }
   });
-  const endSplitDrag = () => { draggingSplit = false; };
-  canvasStage.addEventListener('pointerup', endSplitDrag);
-  canvasStage.addEventListener('pointercancel', endSplitDrag);
+  const endStageDrag = () => {
+    if (draggingCrop) {
+      draggingCrop = false;
+      commitHistoryNow();
+    }
+    draggingSplit = false;
+  };
+  canvasStage.addEventListener('pointerup', endStageDrag);
+  canvasStage.addEventListener('pointercancel', endStageDrag);
 
   // ===== Slider Track Helper =====
   function paintSliderTrack(input, bipolar) {
@@ -2353,16 +2804,216 @@
     if (stSwatches.hi) stSwatches.hi.style.background = hslToCss(splitTone.hiHue, Math.max(0.25, splitTone.hiSat));
   }
 
-  // Color Tab sub-switch (Balance vs Split Tone)
+  // Color Tab 3-way sub-switch (Balance vs Split Tone vs 8-Color HSL)
   document.querySelectorAll('.seg-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       document.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
-      const isSplit = btn.dataset.sub === 'split';
-      document.getElementById('colorBalancePane').style.display = isSplit ? 'none' : 'block';
-      document.getElementById('colorSplitPane').style.display = isSplit ? 'block' : 'none';
+      const sub = btn.dataset.sub;
+      document.getElementById('colorBalancePane').style.display = sub === 'balance' ? 'block' : 'none';
+      document.getElementById('colorSplitPane').style.display = sub === 'split' ? 'block' : 'none';
+      document.getElementById('colorHslPane').style.display = sub === 'hsl' ? 'block' : 'none';
     });
   });
+
+  // ===== 8-Color HSL Mixer Controls =====
+  const hslDotsRow = document.getElementById('hslDotsRow');
+  const hslActiveLabel = document.getElementById('hslActiveLabel');
+  const hslInputs = {}, hslBadges = {};
+
+  function buildHslMixerUI() {
+    hslDotsRow.innerHTML = '';
+    HSL_BANDS.forEach(band => {
+      const btn = document.createElement('button');
+      btn.className = 'hsl-dot-btn';
+      btn.dataset.band = band.key;
+      btn.style.background = band.swatch;
+      btn.title = band.label;
+      btn.setAttribute('aria-label', band.label);
+      btn.addEventListener('click', () => {
+        activeHslBand = band.key;
+        syncHslUI();
+      });
+      hslDotsRow.appendChild(btn);
+    });
+
+    const wrap = document.getElementById('hslSliders');
+    wrap.innerHTML = '';
+    [
+      { ch: 'h', label: 'Hue',        min: -1, max: 1, step: 0.01 },
+      { ch: 's', label: 'Saturation', min: -1, max: 1, step: 0.01 },
+      { ch: 'l', label: 'Luminance',  min: -1, max: 1, step: 0.01 }
+    ].forEach(item => {
+      const row = document.createElement('div');
+      row.className = 'slider-row';
+      row.innerHTML = `
+        <div class="slider-head">
+          <span class="slider-label">${item.label}</span>
+          <span class="slider-val">0</span>
+        </div>
+        <div class="slider-track-wrap">
+          <span class="slider-zero-tick" style="left:50%"></span>
+          <input type="range" min="${item.min}" max="${item.max}" step="${item.step}" value="0" />
+        </div>
+      `;
+      const input = row.querySelector('input');
+      const badge = row.querySelector('.slider-val');
+      hslInputs[item.ch] = input;
+      hslBadges[item.ch] = badge;
+
+      input.addEventListener('input', () => {
+        hslState[activeHslBand][item.ch] = parseFloat(input.value);
+        syncHslUI();
+        markCustomModified();
+        renderFrame();
+        scheduleHistory();
+      });
+      badge.addEventListener('click', () => {
+        hslState[activeHslBand][item.ch] = 0;
+        syncHslUI();
+        renderFrame();
+        commitHistoryNow();
+      });
+      wrap.appendChild(row);
+    });
+
+    document.getElementById('resetHslBandBtn').addEventListener('click', () => {
+      hslState[activeHslBand] = { h: 0, s: 0, l: 0 };
+      syncHslUI();
+      renderFrame();
+      commitHistoryNow();
+      const info = HSL_BANDS.find(b => b.key === activeHslBand);
+      showToast(`${info ? info.label.split(' ')[0] : 'Color'} reset`);
+    });
+    syncHslUI();
+  }
+
+  function syncHslUI() {
+    const info = HSL_BANDS.find(b => b.key === activeHslBand);
+    if (info) hslActiveLabel.textContent = info.label;
+    hslDotsRow.querySelectorAll('.hsl-dot-btn').forEach(btn => {
+      const k = btn.dataset.band;
+      btn.classList.toggle('active', k === activeHslBand);
+      btn.classList.toggle('modified', isBandModified(hslState[k]));
+    });
+    const cur = hslState[activeHslBand];
+    ['h', 's', 'l'].forEach(ch => {
+      if (!hslInputs[ch]) return;
+      hslInputs[ch].value = cur[ch];
+      hslBadges[ch].textContent = ch === 'h'
+        ? ((Math.round(cur.h * 36) > 0 ? '+' : '') + Math.round(cur.h * 36) + '°')
+        : formatVal(cur[ch]);
+      hslBadges[ch].classList.toggle('modified', Math.abs(cur[ch]) > 0.004);
+      paintSliderTrack(hslInputs[ch], true);
+    });
+  }
+
+  // ===== Real Crop Ratio Controls =====
+  const cropInputs = {}, cropBadges = {};
+
+  function buildCropUI() {
+    document.querySelectorAll('.crop-ratio-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (isRecording) return showToast('Finish export before cropping');
+        cropRatio = btn.dataset.crop;
+        applyCropDimensions();
+        syncCropUI();
+        renderFrame();
+        commitHistoryNow();
+      });
+    });
+
+    flipHBtn.addEventListener('click', () => {
+      flipX = !flipX;
+      syncCropUI();
+      renderFrame();
+      commitHistoryNow();
+    });
+
+    document.getElementById('resetCropBtn').addEventListener('click', () => {
+      if (isRecording) return showToast('Finish export before resetting crop');
+      cropRatio = 'orig';
+      cropZoom = 1.0;
+      cropPanX = 0.0;
+      cropPanY = 0.0;
+      flipX = false;
+      applyCropDimensions();
+      syncCropUI();
+      renderFrame();
+      commitHistoryNow();
+      showToast('Crop reset');
+    });
+
+    const wrap = document.getElementById('cropSliders');
+    wrap.innerHTML = '';
+    [
+      { key: 'zoom', label: 'Zoom',  min: 1.0, max: 2.5, step: 0.01, bipolar: false, def: 1.0 },
+      { key: 'panX', label: 'Pan X', min: -1.0, max: 1.0, step: 0.01, bipolar: true, def: 0.0 },
+      { key: 'panY', label: 'Pan Y', min: -1.0, max: 1.0, step: 0.01, bipolar: true, def: 0.0 }
+    ].forEach(item => {
+      const row = document.createElement('div');
+      row.className = 'slider-row';
+      row.innerHTML = `
+        <div class="slider-head">
+          <span class="slider-label">${item.label}</span>
+          <span class="slider-val">0</span>
+        </div>
+        <div class="slider-track-wrap">
+          ${item.bipolar ? '<span class="slider-zero-tick" style="left:50%"></span>' : ''}
+          <input type="range" min="${item.min}" max="${item.max}" step="${item.step}" value="${item.def}" />
+        </div>
+      `;
+      const input = row.querySelector('input');
+      const badge = row.querySelector('.slider-val');
+      cropInputs[item.key] = input;
+      cropBadges[item.key] = badge;
+
+      input.addEventListener('input', () => {
+        const v = parseFloat(input.value);
+        if (item.key === 'zoom') cropZoom = v;
+        else if (item.key === 'panX') cropPanX = v;
+        else cropPanY = v;
+        syncCropUI();
+        renderFrame();
+        scheduleHistory();
+      });
+      badge.addEventListener('click', () => {
+        if (item.key === 'zoom') cropZoom = 1.0;
+        else if (item.key === 'panX') cropPanX = 0.0;
+        else cropPanY = 0.0;
+        syncCropUI();
+        renderFrame();
+        commitHistoryNow();
+      });
+      wrap.appendChild(row);
+    });
+    syncCropUI();
+  }
+
+  function syncCropUI() {
+    document.querySelectorAll('.crop-ratio-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.crop === cropRatio);
+    });
+    flipHBtn.classList.toggle('active', flipX);
+    if (cropInputs.zoom) {
+      cropInputs.zoom.value = cropZoom;
+      cropBadges.zoom.textContent = Math.round(cropZoom * 100) + '%';
+      cropBadges.zoom.classList.toggle('modified', cropZoom > 1.005);
+      paintSliderTrack(cropInputs.zoom, false);
+    }
+    if (cropInputs.panX) {
+      cropInputs.panX.value = cropPanX;
+      cropBadges.panX.textContent = formatVal(cropPanX);
+      cropBadges.panX.classList.toggle('modified', Math.abs(cropPanX) > 0.005);
+      paintSliderTrack(cropInputs.panX, true);
+    }
+    if (cropInputs.panY) {
+      cropInputs.panY.value = cropPanY;
+      cropBadges.panY.textContent = formatVal(cropPanY);
+      cropBadges.panY.classList.toggle('modified', Math.abs(cropPanY) > 0.005);
+      paintSliderTrack(cropInputs.panY, true);
+    }
+  }
 
   // Cinema Letterbox Bars
   function syncRatioUI() {
@@ -2448,7 +3099,7 @@
 
   downloadSampleLutBtn.addEventListener('click', () => {
     const N = 17, data = generateProceduralLut(N, BUILTIN_LUTS[0].fn);
-    const out = ['# VORTEX v3', 'TITLE "Kodak 2383"', `LUT_3D_SIZE ${N}`, 'DOMAIN_MIN 0.0 0.0 0.0', 'DOMAIN_MAX 1.0 1.0 1.0', ''];
+    const out = ['# VORTEX v4', 'TITLE "Kodak 2383"', `LUT_3D_SIZE ${N}`, 'DOMAIN_MIN 0.0 0.0 0.0', 'DOMAIN_MAX 1.0 1.0 1.0', ''];
     for (let i = 0; i < data.length; i += 3) out.push(`${data[i].toFixed(5)} ${data[i+1].toFixed(5)} ${data[i+2].toFixed(5)}`);
     triggerDownload(new Blob([out.join('\n')], { type: 'text/plain' }), 'Vortex_Kodak_2383.cube');
     showToast('Sample .cube downloaded');
@@ -2537,6 +3188,7 @@
   function applyPresetObj(preset, key) {
     Object.assign(state, DEFAULTS, preset.vals || {});
     Object.assign(splitTone, DEFAULT_SPLIT, preset.split || {});
+    hslState = cloneHsl(preset.hsl);
     curves = preset.curves ? cloneCurves(preset.curves) : defaultCurves();
     activePresetKey = key;
     activePresetLabel = preset.name;
@@ -2570,6 +3222,8 @@
     syncMixUI();
     syncSlidersUI();
     syncSplitToneUI();
+    syncHslUI();
+    syncCropUI();
     syncRatioUI();
     updateLutUI();
     renderPresetStrip();
@@ -2602,6 +3256,7 @@
       tone: CUSTOM_TONES[customPresets.length % CUSTOM_TONES.length],
       vals: { ...state },
       split: { ...splitTone },
+      hsl: cloneHsl(hslState),
       curves: cloneCurves(curves),
       builtinLutId: activeLutId !== 'custom' ? activeLutId : 'none',
       lutIntensity
@@ -2624,14 +3279,16 @@
       document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
       document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
       btn.classList.add('active');
-      document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
-      if (btn.dataset.tab === 'curves') drawCurveUI();
+      activeMainTab = btn.dataset.tab;
+      document.getElementById('tab-' + activeMainTab).classList.add('active');
+      if (activeMainTab === 'curves') drawCurveUI();
+      updateCropGridVisual();
     });
   });
 
   // ===== Compare & Reset =====
-  const startCompare = (e) => { e.preventDefault(); compareMode = true; compareBtn.classList.add('active'); renderFrame(); };
-  const stopCompare  = ()  => { if (!compareMode) return; compareMode = false; compareBtn.classList.remove('active'); renderFrame(); };
+  const startCompare = (e) => { e.preventDefault(); compareMode = true; compareBtn.classList.add('active'); updateCropGridVisual(); renderFrame(); };
+  const stopCompare  = ()  => { if (!compareMode) return; compareMode = false; compareBtn.classList.remove('active'); updateCropGridVisual(); renderFrame(); };
   compareBtn.addEventListener('mousedown', startCompare);
   compareBtn.addEventListener('touchstart', startCompare, { passive: false });
   window.addEventListener('mouseup', stopCompare);
@@ -2640,6 +3297,10 @@
 
   resetBtn.addEventListener('click', () => {
     aspectBarMode = 0;
+    if (!isRecording) {
+      cropRatio = 'orig'; cropZoom = 1.0; cropPanX = 0.0; cropPanY = 0.0; flipX = false;
+      applyCropDimensions();
+    }
     applyPresetObj(PRESETS[0], 'builtin:Original');
     clearLut(true);
     showToast('Reset to original');
@@ -2699,7 +3360,9 @@
       userMuted = true;
       v.addEventListener('loadedmetadata', () => {
         videoEl = v; mediaType = 'video';
+        cropPanX = 0; cropPanY = 0; cropZoom = 1;
         resizeCanvas(v.videoWidth || 720, v.videoHeight || 1280);
+        syncCropUI();
         videoBar.classList.add('show');
         playPauseBtn.innerHTML = PAUSE_SVG;
         muteBtn.innerHTML = MUTE_SVG;
@@ -2711,7 +3374,9 @@
       const img = new Image();
       img.onload = () => {
         mediaType = 'image'; videoBar.classList.remove('show');
+        cropPanX = 0; cropPanY = 0; cropZoom = 1;
         resizeCanvas(img.naturalWidth, img.naturalHeight);
+        syncCropUI();
         uploadTexture(img); renderFrame();
         URL.revokeObjectURL(url);
         showToast('Photo loaded');
@@ -2742,7 +3407,13 @@
 
   // ===== Share / Import VTX Code + 1-Click Share URL =====
   function encodePreset() {
-    const payload = { v: 3, s: {}, st: {}, c: null, b: aspectBarMode || 0 };
+    const payload = { v: 4, s: {}, st: {}, h: {}, c: null, b: aspectBarMode || 0 };
+    HSL_BANDS.forEach(band => {
+      const v = hslState[band.key];
+      if (isBandModified(v)) {
+        payload.h[band.key] = [Number(v.h.toFixed(3)), Number(v.s.toFixed(3)), Number(v.l.toFixed(3))];
+      }
+    });
     Object.keys(DEFAULTS).forEach(k => { if (Math.abs(state[k]) > 0.001) payload.s[k] = Number(state[k].toFixed(3)); });
     if (splitTone.shSat > 0.001 || splitTone.hiSat > 0.001) {
       payload.st = {
@@ -2773,7 +3444,7 @@
       } catch {}
     }
     const parsed = JSON.parse(atob(clean.replace(/^VTX-/, '')));
-    const srcState = parsed.v === 3 ? (parsed.s || {}) : parsed;
+    const srcState = (parsed.v === 3 || parsed.v === 4) ? (parsed.s || {}) : parsed;
     Object.assign(state, DEFAULTS);
     Object.keys(DEFAULTS).forEach(k => { if (typeof srcState[k] === 'number' && !isNaN(srcState[k])) state[k] = srcState[k]; });
 
@@ -2790,6 +3461,15 @@
       };
     } else {
       curves = defaultCurves();
+    }
+    hslState = defaultHsl();
+    if (parsed.h && typeof parsed.h === 'object') {
+      HSL_BANDS.forEach(band => {
+        const arr = parsed.h[band.key];
+        if (Array.isArray(arr) && arr.length === 3) {
+          hslState[band.key] = { h: Number(arr[0]) || 0, s: Number(arr[1]) || 0, l: Number(arr[2]) || 0 };
+        }
+      });
     }
     aspectBarMode = typeof parsed.b === 'number' ? parsed.b : 0;
     activePresetKey = 'custom:imported';
@@ -2951,6 +3631,7 @@
     } else {
       const prevSplit = splitActive;
       splitActive = false;
+      cropGridOverlay.classList.remove('show');
       renderFrame();
       canvas.toBlob((blob) => {
         splitActive = prevSplit;
@@ -2972,6 +3653,8 @@
   buildSliderGroup('colorSliders', SLIDER_GROUPS.color);
   buildSliderGroup('fxSliders', SLIDER_GROUPS.fx);
   buildSplitToneSliders();
+  buildHslMixerUI();
+  buildCropUI();
 
   const demo = createDemoCanvas();
   resizeCanvas(demo.width, demo.height);
