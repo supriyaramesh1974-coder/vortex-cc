@@ -1,4 +1,4 @@
-const CACHE_NAME = 'vortex-cc-pwa-v3';
+const CACHE_NAME = 'vortex-cc-pwa-v4';
 const ASSETS = [
   './',
   './index.html',
@@ -29,7 +29,6 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Network-first for HTML so new GitHub updates show up immediately, fallback to cache offline
   if (event.request.mode === 'navigate' || url.pathname.endsWith('.html')) {
     event.respondWith(
       fetch(event.request)
@@ -43,7 +42,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Cache-first for icons/manifest
   event.respondWith(
     caches.match(event.request).then((cached) =>
       cached || fetch(event.request).then((res) => {
