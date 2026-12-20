@@ -3,21 +3,25 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-<meta name="theme-color" content="#000000" />
+<meta name="theme-color" content="#000000" id="themeColorMeta" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-<meta name="description" content="Minimalist real-time GPU color grading studio with 8-color HSL Mixer, Crop Ratio, RGB Curves, Split Toning, 3D .cube LUTs, and video export." />
+<meta name="description" content="Minimalist real-time GPU color grading studio with Export Quality selector, Soft Mist & VHS film FX, Light/Dark theme, 8-color HSL Mixer, Crop Ratio, RGB Curves, Split Toning, and 3D .cube LUTs." />
 <link rel="manifest" href="./manifest.json" />
 <link rel="icon" type="image/svg+xml" href="./icon.svg" />
 <link rel="apple-touch-icon" href="./icon-192.png" />
-<title>VORTEX v4 — Minimal Color Grading</title>
+<title>VORTEX v5 — Minimal Color Grading</title>
 <style>
   :root {
     --bg: #000000;
     --surface: #0a0a0c;
     --surface-2: #141417;
     --surface-3: #1c1c21;
+    --nav-bg: #050507;
+    --modal-bg: #101013;
+    --input-bg: #060608;
+    --tile-footer-bg: #111114;
     --border: rgba(255, 255, 255, 0.08);
     --border-strong: rgba(255, 255, 255, 0.18);
     --text: #f5f5f7;
@@ -25,7 +29,56 @@
     --muted: #63636e;
     --accent: #ffffff;
     --accent-ink: #09090b;
+    --track-base: rgba(255, 255, 255, 0.14);
+    --tick-color: rgba(255, 255, 255, 0.28);
+    --canvas-bg: #050506;
+    --stage-shadow: 0 18px 48px rgba(0, 0, 0, 0.85);
+    --thumb-shadow: 0 1px 6px rgba(0, 0, 0, 0.78);
+    --backdrop: rgba(0, 0, 0, 0.78);
+    --toast-bg: rgba(24, 24, 28, 0.94);
+    --whisper-bg: rgba(10, 10, 12, 0.64);
+    --whisper-text: rgba(255, 255, 255, 0.78);
+    --glass-bg: rgba(14, 14, 18, 0.68);
+    --glass-border: rgba(255, 255, 255, 0.12);
+    --glass-text: rgba(255, 255, 255, 0.88);
+    --progress-bg: rgba(255, 255, 255, 0.10);
     --danger: #ef4444;
+  }
+
+  /* Subtle Warm Gallery Light Mode */
+  [data-theme="light"] {
+    --bg: #f4f4f1;
+    --surface: #ffffff;
+    --surface-2: #ebebea;
+    --surface-3: #dededc;
+    --nav-bg: #fafaf8;
+    --modal-bg: #ffffff;
+    --input-bg: #f2f2ef;
+    --tile-footer-bg: #f0f0ec;
+    --border: rgba(17, 17, 19, 0.09);
+    --border-strong: rgba(17, 17, 19, 0.18);
+    --text: #111113;
+    --text-2: #52525b;
+    --muted: #84848d;
+    --accent: #111113;
+    --accent-ink: #f7f7f5;
+    --track-base: rgba(17, 17, 19, 0.14);
+    --tick-color: rgba(17, 17, 19, 0.28);
+    --canvas-bg: #e4e4e0;
+    --stage-shadow: 0 14px 36px rgba(17, 17, 19, 0.16);
+    --thumb-shadow: 0 1px 6px rgba(17, 17, 19, 0.28);
+    --backdrop: rgba(17, 17, 19, 0.36);
+    --toast-bg: rgba(17, 17, 19, 0.90);
+    --whisper-bg: rgba(255, 255, 255, 0.78);
+    --whisper-text: rgba(17, 17, 19, 0.82);
+    --glass-bg: rgba(255, 255, 255, 0.76);
+    --glass-border: rgba(17, 17, 19, 0.14);
+    --glass-text: rgba(17, 17, 19, 0.88);
+    --progress-bg: rgba(17, 17, 19, 0.12);
+  }
+
+  body, .app, .topbar, .viewport, .dock, .bottom-nav {
+    transition: background-color 0.22s ease, color 0.22s ease, border-color 0.22s ease;
   }
 
   * {
@@ -60,7 +113,7 @@
   /* ===== Top Bar ===== */
   .topbar {
     height: 52px;
-    padding: 0 10px 0 12px;
+    padding: 0 8px 0 10px;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -72,21 +125,21 @@
   .brand {
     display: flex;
     align-items: center;
-    gap: 7px;
+    gap: 6px;
     flex-shrink: 0;
   }
 
   .brand-mark {
-    width: 18px;
-    height: 18px;
+    width: 17px;
+    height: 17px;
     color: var(--text);
     opacity: 0.92;
   }
 
   .brand-name {
-    font-size: 11px;
+    font-size: 10.5px;
     font-weight: 600;
-    letter-spacing: 0.22em;
+    letter-spacing: 0.15em;
     color: var(--text);
   }
 
@@ -97,8 +150,8 @@
   }
 
   .icon-btn {
-    width: 30px;
-    height: 30px;
+    width: 27px;
+    height: 27px;
     border-radius: 50%;
     border: none;
     background: transparent;
@@ -112,12 +165,12 @@
   .icon-btn:hover { background: var(--surface-2); color: var(--text); }
   .icon-btn:active { transform: scale(0.92); background: var(--surface-3); color: var(--text); }
   .icon-btn:disabled { opacity: 0.28; pointer-events: none; }
-  .icon-btn svg { width: 15.5px; height: 15.5px; stroke-width: 1.65; }
+  .icon-btn svg { width: 14.5px; height: 14.5px; stroke-width: 1.65; }
 
   .export-btn {
-    margin-left: 4px;
-    height: 29px;
-    padding: 0 12px;
+    margin-left: 3px;
+    height: 28px;
+    padding: 0 10px;
     border-radius: 999px;
     border: none;
     background: var(--accent);
@@ -160,7 +213,7 @@
     justify-content: center;
     border-radius: 6px;
     overflow: hidden;
-    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.85);
+    box-shadow: var(--stage-shadow);
     touch-action: none;
   }
 
@@ -169,7 +222,7 @@
     max-height: calc(100dvh - 332px);
     width: auto;
     height: auto;
-    background: #050506;
+    background: var(--canvas-bg);
     display: block;
   }
 
@@ -235,11 +288,11 @@
     font-weight: 500;
     letter-spacing: 0.14em;
     text-transform: uppercase;
-    color: rgba(255, 255, 255, 0.78);
-    background: rgba(10, 10, 12, 0.64);
+    color: var(--whisper-text);
+    background: var(--whisper-bg);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgba(255, 255, 255, 0.09);
+    border: 1px solid var(--border);
     padding: 4px 10px;
     border-radius: 999px;
     pointer-events: none;
@@ -276,7 +329,7 @@
     left: 14px;
     right: 14px;
     height: 2.5px;
-    background: rgba(255, 255, 255, 0.1);
+    background: var(--progress-bg);
     border-radius: 99px;
     overflow: hidden;
     opacity: 0;
@@ -287,7 +340,7 @@
   .export-progress-fill {
     width: 0%;
     height: 100%;
-    background: #ffffff;
+    background: var(--accent);
     transition: width 0.12s linear;
   }
 
@@ -316,11 +369,11 @@
     height: 30px;
     padding: 0 10px;
     border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    background: rgba(14, 14, 18, 0.68);
+    border: 1px solid var(--glass-border);
+    background: var(--glass-bg);
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
-    color: rgba(255, 255, 255, 0.88);
+    color: var(--glass-text);
     font-size: 10px;
     font-weight: 500;
     letter-spacing: 0.04em;
@@ -426,7 +479,7 @@
   .preset-tile.active { border-color: var(--accent); }
 
   .preset-tile-add {
-    border: 1px dashed rgba(255, 255, 255, 0.22);
+    border: 1px dashed var(--border-strong);
     background: transparent;
     align-items: center;
     justify-content: center;
@@ -444,7 +497,7 @@
     text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
   }
   .tile-footer {
-    height: 23px; background: #111114;
+    height: 23px; background: var(--tile-footer-bg);
     display: flex; align-items: center; justify-content: center; padding: 0 4px;
   }
   .tile-name {
@@ -521,7 +574,7 @@
   }
   .slider-zero-tick {
     position: absolute; top: 50%; width: 1.5px; height: 7px;
-    background: rgba(255, 255, 255, 0.28);
+    background: var(--tick-color);
     transform: translate(-50%, -50%);
     pointer-events: none; z-index: 1;
   }
@@ -529,7 +582,7 @@
   input[type="range"] {
     -webkit-appearance: none; appearance: none;
     width: 100%; height: 2px; border-radius: 999px;
-    background: rgba(255, 255, 255, 0.15); outline: none;
+    background: var(--track-base); outline: none;
     position: relative; z-index: 2;
   }
   input[type="range"].hue-track {
@@ -542,14 +595,14 @@
     -webkit-appearance: none; appearance: none;
     width: 14px; height: 14px; border-radius: 50%;
     background: var(--accent); border: none;
-    box-shadow: 0 1px 6px rgba(0, 0, 0, 0.78);
+    box-shadow: var(--thumb-shadow);
     cursor: pointer; transition: transform 0.1s ease;
   }
   input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.22); }
   input[type="range"]::-moz-range-thumb {
     width: 14px; height: 14px; border-radius: 50%;
     background: var(--accent); border: none;
-    box-shadow: 0 1px 6px rgba(0, 0, 0, 0.78);
+    box-shadow: var(--thumb-shadow);
     cursor: pointer;
   }
 
@@ -564,7 +617,7 @@
     width: 12px;
     height: 12px;
     border-radius: 50%;
-    border: 1px solid rgba(255, 255, 255, 0.35);
+    border: 1px solid var(--border-strong);
     display: inline-block;
     vertical-align: middle;
     margin-left: 6px;
@@ -599,7 +652,7 @@
     cursor: pointer;
     transition: all 0.15s ease;
   }
-  .curve-ch-btn.active[data-ch="m"] { background: #f5f5f7; color: #09090b; border-color: #f5f5f7; }
+  .curve-ch-btn.active[data-ch="m"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
   .curve-ch-btn.active[data-ch="r"] { background: #ff5c5c; color: #09090b; border-color: #ff5c5c; }
   .curve-ch-btn.active[data-ch="g"] { background: #4ade80; color: #09090b; border-color: #4ade80; }
   .curve-ch-btn.active[data-ch="b"] { background: #60a5fa; color: #09090b; border-color: #60a5fa; }
@@ -608,7 +661,7 @@
     width: 100%;
     max-width: 290px;
     height: 152px;
-    background: #060608;
+    background: var(--input-bg);
     border: 1px solid var(--border-strong);
     border-radius: 8px;
     touch-action: none;
@@ -698,14 +751,14 @@
     width: 26px;
     height: 26px;
     border-radius: 50%;
-    border: 1px solid rgba(255, 255, 255, 0.22);
+    border: 1px solid var(--border-strong);
     cursor: pointer;
     transition: transform 0.12s ease, box-shadow 0.15s ease;
     flex-shrink: 0;
   }
   .hsl-dot-btn:active { transform: scale(0.9); }
   .hsl-dot-btn.active {
-    box-shadow: 0 0 0 2px #0a0a0c, 0 0 0 3.5px #ffffff;
+    box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--accent);
     border-color: transparent;
   }
   .hsl-dot-btn.modified::after {
@@ -717,7 +770,7 @@
     width: 4px;
     height: 4px;
     border-radius: 50%;
-    background: #ffffff;
+    background: var(--accent);
   }
   .hsl-meta-row {
     display: flex;
@@ -817,7 +870,7 @@
     display: grid;
     grid-template-columns: repeat(7, 1fr);
     border-top: 1px solid var(--border);
-    background: #050507;
+    background: var(--nav-bg);
     padding: 6px 2px 8px;
   }
   .nav-item {
@@ -831,36 +884,104 @@
 
   /* ===== Modals ===== */
   .modal-backdrop {
-    position: fixed; inset: 0; background: rgba(0, 0, 0, 0.78);
+    position: fixed; inset: 0; background: var(--backdrop);
     backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
     display: none; align-items: center; justify-content: center;
     padding: 20px; z-index: 50;
   }
   .modal-backdrop.open { display: flex; }
   .modal {
-    width: 100%; max-width: 360px; background: #101013;
+    width: 100%; max-width: 360px; background: var(--modal-bg);
     border: 1px solid var(--border-strong); border-radius: 14px; padding: 18px;
   }
   .modal h3 { font-size: 14px; font-weight: 600; letter-spacing: 0.02em; margin-bottom: 6px; }
   .modal p { font-size: 11.5px; color: var(--text-2); line-height: 1.45; margin-bottom: 12px; }
   .modal input[type="text"], .modal textarea {
-    width: 100%; background: #060608; border: 1px solid var(--border);
+    width: 100%; background: var(--input-bg); border: 1px solid var(--border);
     border-radius: 8px; color: var(--text); padding: 10px 11px;
     font-size: 12.5px; outline: none; user-select: text;
   }
-  .modal input[type="text"]:focus, .modal textarea:focus { border-color: rgba(255, 255, 255, 0.4); }
+  .modal input[type="text"]:focus, .modal textarea:focus { border-color: var(--accent); }
   .modal textarea {
     height: 76px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: 10.5px; color: var(--text-2); resize: none;
   }
   .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
 
+  /* ===== Export Quality Selector Modal ===== */
+  .exp-section {
+    margin-bottom: 13px;
+  }
+  .exp-label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 7px;
+  }
+  .exp-res-badge {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: 10.5px;
+    color: var(--text);
+  }
+  .exp-seg-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .exp-seg-grid.two-col {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .exp-opt-btn {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text-2);
+    border-radius: 10px;
+    padding: 9px 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .exp-opt-btn strong {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: inherit;
+  }
+  .exp-opt-btn span {
+    font-size: 9px;
+    color: var(--muted);
+  }
+  .exp-opt-btn.active {
+    background: var(--accent);
+    color: var(--accent-ink);
+    border-color: var(--accent);
+  }
+  .exp-opt-btn.active span {
+    color: var(--accent-ink);
+    opacity: 0.72;
+  }
+  .exp-note {
+    font-size: 10px;
+    color: var(--muted);
+    line-height: 1.4;
+    margin-top: 2px;
+  }
+
+  [data-theme="light"] .install-chip {
+    background: rgba(255, 255, 255, 0.88);
+    border-color: rgba(17, 17, 19, 0.18);
+    color: #111113;
+  }
+
   /* ===== Toast ===== */
   .toast {
     position: fixed; top: 58px; left: 50%;
     transform: translateX(-50%) translateY(-8px);
-    background: rgba(24, 24, 28, 0.94); border: 1px solid rgba(255, 255, 255, 0.14);
-    backdrop-filter: blur(12px); color: var(--text); padding: 7px 14px;
+    background: var(--toast-bg); border: 1px solid rgba(255, 255, 255, 0.14);
+    backdrop-filter: blur(12px); color: #f5f5f7; padding: 7px 14px;
     border-radius: 999px; font-size: 11px; font-weight: 500; letter-spacing: 0.02em;
     opacity: 0; pointer-events: none; transition: all 0.2s ease; z-index: 60; white-space: nowrap;
   }
@@ -883,6 +1004,13 @@
     <div class="top-actions">
       <input type="file" id="mediaInput" accept="image/*,video/*" hidden />
       <input type="file" id="lutInput" hidden />
+
+      <button class="icon-btn" id="themeToggleBtn" title="Switch Theme" aria-label="Toggle Light or Dark Theme">
+        <svg id="themeIconSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="4"/>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+        </svg>
+      </button>
 
       <button class="icon-btn" id="undoBtn" title="Undo" aria-label="Undo" disabled>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
@@ -1204,6 +1332,58 @@
   </div>
 </div>
 
+<!-- Export Quality Selector Modal -->
+<div class="modal-backdrop" id="exportModal">
+  <div class="modal">
+    <h3 id="exportModalTitle">Export Image</h3>
+    <p>Choose output resolution and format. Crop ratio and all film effects are baked into the final file.</p>
+
+    <div class="exp-section">
+      <div class="exp-label-row">
+        <span class="micro-label">Quality</span>
+        <span class="exp-res-badge" id="expResPreview">1080 × 1350</span>
+      </div>
+      <div class="exp-seg-grid" id="expQualityGrid">
+        <button class="exp-opt-btn" data-q="720p">
+          <strong>720p</strong>
+          <span>Fast · Small</span>
+        </button>
+        <button class="exp-opt-btn active" data-q="1080p">
+          <strong>1080p</strong>
+          <span>Sharp HD</span>
+        </button>
+        <button class="exp-opt-btn" data-q="orig">
+          <strong>Original</strong>
+          <span>Max Source</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="exp-section" id="expFormatSection">
+      <div class="exp-label-row">
+        <span class="micro-label">Format</span>
+      </div>
+      <div class="exp-seg-grid two-col" id="expFormatGrid">
+        <button class="exp-opt-btn active" data-fmt="png">
+          <strong>PNG</strong>
+          <span>Lossless</span>
+        </button>
+        <button class="exp-opt-btn" data-fmt="jpg">
+          <strong>JPG</strong>
+          <span>Compact 95%</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="exp-note" id="expModalNote">Preview stays lightweight while editing; full resolution renders on export.</div>
+
+    <div class="modal-actions">
+      <button class="minimal-btn ghost" id="cancelExportBtn">Cancel</button>
+      <button class="minimal-btn solid" id="confirmExportBtn">Export Now</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -1235,8 +1415,41 @@
     showToast('VORTEX installed');
   });
 
+  // ===== Subtle Light / Dark Theme Toggle (persisted) =====
+  const THEME_KEY = 'vortex_theme_mode';
+  const themeToggleBtn = document.getElementById('themeToggleBtn');
+  const themeIconSvg = document.getElementById('themeIconSvg');
+  const themeColorMeta = document.getElementById('themeColorMeta');
+
+  const SUN_PATHS = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>';
+  const MOON_PATHS = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+
+  let currentTheme = 'dark';
+  function applyTheme(mode, silent = true) {
+    currentTheme = mode === 'light' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', currentTheme);
+    themeIconSvg.innerHTML = currentTheme === 'light' ? MOON_PATHS : SUN_PATHS;
+    if (themeColorMeta) themeColorMeta.setAttribute('content', currentTheme === 'light' ? '#f4f4f1' : '#000000');
+    try { localStorage.setItem(THEME_KEY, currentTheme); } catch {}
+    if (typeof syncAllSliderTracks === 'function') syncAllSliderTracks();
+    if (typeof drawCurveUI === 'function') drawCurveUI();
+    if (!silent) showToast(currentTheme === 'light' ? 'Light theme' : 'Dark theme');
+  }
+  try {
+    const savedTheme = localStorage.getItem(THEME_KEY);
+    if (savedTheme === 'light' || savedTheme === 'dark') currentTheme = savedTheme;
+  } catch {}
+  document.documentElement.setAttribute('data-theme', currentTheme);
+  themeIconSvg.innerHTML = currentTheme === 'light' ? MOON_PATHS : SUN_PATHS;
+  if (themeColorMeta) themeColorMeta.setAttribute('content', currentTheme === 'light' ? '#f4f4f1' : '#000000');
+
+  themeToggleBtn.addEventListener('click', () => {
+    applyTheme(currentTheme === 'dark' ? 'light' : 'dark', false);
+  });
+
   // ===== Core State & Defaults =====
   const STORAGE_KEY = 'vortex_cc_custom_presets_v2';
+  const EXPORT_Q_KEY = 'vortex_export_quality';
 
   const DEFAULTS = {
     exposure: 0,
@@ -1251,7 +1464,9 @@
     clarity: 0,
     sharpen: 0,
     glow: 0,
+    mist: 0,
     halation: 0,
+    vhs: 0,
     rgbSplit: 0,
     vignette: 0,
     grain: 0
@@ -1346,7 +1561,9 @@
       { key: 'clarity',  label: 'Clarity',    min: -0.5, max: 1.0, step: 0.01, bipolar: true },
       { key: 'sharpen',  label: 'Sharpen',    min: 0, max: 1.5, step: 0.01, bipolar: false },
       { key: 'glow',     label: 'Bloom',      min: 0, max: 1.5, step: 0.01, bipolar: false },
+      { key: 'mist',     label: 'Soft Mist',  min: 0, max: 1.0, step: 0.01, bipolar: false },
       { key: 'halation', label: 'Halation',   min: 0, max: 1.0, step: 0.01, bipolar: false },
+      { key: 'vhs',      label: 'VHS Tape',   min: 0, max: 1.0, step: 0.01, bipolar: false },
       { key: 'rgbSplit', label: 'Aberration', min: 0, max: 1.0, step: 0.01, bipolar: false },
       { key: 'vignette', label: 'Vignette',   min: 0, max: 1.2, step: 0.01, bipolar: false },
       { key: 'grain',    label: 'Grain',      min: 0, max: 0.4, step: 0.01, bipolar: false }
@@ -1413,6 +1630,18 @@
         aqua:   { h: -0.12, s: 0.20,  l: -0.10 },
         blue:   { h: -0.15, s: -0.20, l: -0.22 }
       }
+    },
+    {
+      code: 'M9', name: 'Pro Mist',
+      tone: 'linear-gradient(160deg, #6b635e, #23201e)',
+      vals: { ...DEFAULTS, exposure: 0.08, contrast: 0.10, highlights: -0.15, shadows: 0.18, blacks: 0.05, saturation: -0.08, temperature: 0.12, mist: 0.72, halation: 0.22, grain: 0.08, vignette: 0.24 },
+      split: { shHue: 0.58, shSat: 0.10, hiHue: 0.09, hiSat: 0.14, balance: 0.1 }
+    },
+    {
+      code: 'V0', name: 'VHS 98',
+      tone: 'linear-gradient(160deg, #4b3d4a, #17151b)',
+      vals: { ...DEFAULTS, exposure: -0.02, contrast: 0.18, blacks: 0.11, saturation: -0.10, temperature: 0.08, mist: 0.22, vhs: 0.62, grain: 0.16, vignette: 0.44 },
+      split: { shHue: 0.62, shSat: 0.16, hiHue: 0.08, hiSat: 0.12, balance: -0.05 }
     }
   ];
 
@@ -1462,6 +1691,13 @@
   let activeLutId = 'none';
   let activeLutName = 'None';
 
+  let exportQuality = '1080p'; // '720p' | '1080p' | 'orig'
+  let exportImgFormat = 'png'; // 'png' | 'jpg'
+  try {
+    const savedQ = localStorage.getItem(EXPORT_Q_KEY);
+    if (savedQ === '720p' || savedQ === '1080p' || savedQ === 'orig') exportQuality = savedQ;
+  } catch {}
+
   // Undo / Redo History
   const undoStack = [];
   const redoStack = [];
@@ -1502,6 +1738,11 @@
   const videoTimeLabel = document.getElementById('videoTimeLabel');
   const exportProgressBar = document.getElementById('exportProgressBar');
   const exportProgressFill = document.getElementById('exportProgressFill');
+  const exportModal = document.getElementById('exportModal');
+  const exportModalTitle = document.getElementById('exportModalTitle');
+  const expResPreview = document.getElementById('expResPreview');
+  const expFormatSection = document.getElementById('expFormatSection');
+  const expModalNote = document.getElementById('expModalNote');
   const shareModal = document.getElementById('shareModal');
   const presetCodeBox = document.getElementById('presetCodeBox');
   const savePresetModal = document.getElementById('savePresetModal');
@@ -1669,7 +1910,9 @@
     uniform float u_clarity;
     uniform float u_sharpen;
     uniform float u_glow;
+    uniform float u_mist;
     uniform float u_halation;
+    uniform float u_vhs;
     uniform float u_rgbSplit;
     uniform float u_vignette;
     uniform float u_grain;
@@ -1840,50 +2083,79 @@
       }
 
       vec2 texel = 1.0 / max(u_res, vec2(1.0));
-      vec3 col = orig;
+      float resScale = clamp(max(u_res.x, u_res.y) / 1000.0, 0.5, 4.0);
+      vec2 workUV = v_uv;
+
+      // 0. VHS Horizontal Tracking Wobble & Scanline Jitter
+      float vhsLineNoise = 0.0;
+      if (u_vhs > 0.001) {
+        float rowIdx = floor(v_uv.y * 240.0);
+        float drift = sin(v_uv.y * 42.0 + u_time * 3.8) * 0.0014;
+        float jitter = (rand(vec2(rowIdx, floor(u_time * 24.0))) - 0.5) * 0.0032;
+        float bandPos = fract(u_time * 0.16);
+        float bandDist = abs(v_uv.y - bandPos);
+        float trackingBand = 1.0 - smoothstep(0.0, 0.045, bandDist);
+        float bandShift = trackingBand * sin(v_uv.y * 360.0 + u_time * 40.0) * 0.012;
+        workUV.x = clamp(workUV.x + (drift + jitter + bandShift) * u_vhs, 0.001, 0.999);
+        vhsLineNoise = trackingBand * rand(vec2(rowIdx, floor(u_time * 60.0))) * 0.16 * u_vhs;
+      }
+
+      vec3 col = u_vhs > 0.001 ? sampleBase(workUV) : orig;
+
+      // 0b. VHS Analog NTSC Chroma Bleed (soft horizontal RGB phase smear)
+      if (u_vhs > 0.001) {
+        float bleed = u_vhs * 0.0055;
+        float rB = sampleBase(workUV + vec2( bleed, 0.0)).r;
+        float rB2 = sampleBase(workUV + vec2( bleed * 1.9, 0.0)).r;
+        float bB = sampleBase(workUV - vec2( bleed, 0.0)).b;
+        float bB2 = sampleBase(workUV - vec2( bleed * 1.9, 0.0)).b;
+        col.r = mix(col.r, rB * 0.65 + rB2 * 0.35, 0.58 * u_vhs);
+        col.b = mix(col.b, bB * 0.65 + bB2 * 0.35, 0.58 * u_vhs);
+      }
 
       // 1. Chromatic Aberration
       if (u_rgbSplit > 0.001) {
-        vec2 dir = v_uv - vec2(0.5);
+        vec2 dir = workUV - vec2(0.5);
         float shift = u_rgbSplit * 0.012;
-        col = vec3(sampleBase(v_uv + dir * shift).r, col.g, sampleBase(v_uv - dir * shift).b);
+        col = vec3(sampleBase(workUV + dir * shift).r, col.g, sampleBase(workUV - dir * shift).b);
       }
 
-      // 2. Crisp Sharpen
+      // 2. Crisp Sharpen (resolution-consistent radius)
       if (u_sharpen > 0.001) {
+        vec2 st = texel * max(1.0, resScale);
         vec3 blur = (
-          sampleBase(v_uv + vec2(0.0, -texel.y)) +
-          sampleBase(v_uv + vec2(0.0,  texel.y)) +
-          sampleBase(v_uv + vec2( texel.x, 0.0)) +
-          sampleBase(v_uv + vec2(-texel.x, 0.0))
+          sampleBase(workUV + vec2(0.0, -st.y)) +
+          sampleBase(workUV + vec2(0.0,  st.y)) +
+          sampleBase(workUV + vec2( st.x, 0.0)) +
+          sampleBase(workUV + vec2(-st.x, 0.0))
         ) * 0.25;
         col += (col - blur) * (u_sharpen * 1.35);
       }
 
       // 3. Midtone Clarity (wide radius local contrast)
       if (abs(u_clarity) > 0.001) {
-        vec2 r = texel * 5.0;
+        vec2 r = texel * (5.0 * resScale);
         vec3 wideBlur = (
-          sampleBase(v_uv + vec2( r.x, 0.0)) + sampleBase(v_uv + vec2(-r.x, 0.0)) +
-          sampleBase(v_uv + vec2(0.0,  r.y)) + sampleBase(v_uv + vec2(0.0, -r.y))
+          sampleBase(workUV + vec2( r.x, 0.0)) + sampleBase(workUV + vec2(-r.x, 0.0)) +
+          sampleBase(workUV + vec2(0.0,  r.y)) + sampleBase(workUV + vec2(0.0, -r.y))
         ) * 0.25;
         float ml = clamp(luma(col), 0.0, 1.0);
         float midMask = 4.0 * ml * (1.0 - ml);
         col += (col - wideBlur) * (u_clarity * 1.1 * midMask);
       }
 
-      // 4. Bloom & Warm Film Halation
+      // 4. Bloom, Soft Mist Diffusion & Warm Film Halation
       if (u_glow > 0.001 || u_halation > 0.001) {
-        float rad = 4.5 + max(u_glow, u_halation) * 6.5;
+        float rad = (4.5 + max(u_glow, u_halation) * 6.5) * resScale;
         vec2 o1 = vec2(rad, 0.0) * texel;
         vec2 o2 = vec2(0.0, rad) * texel;
         vec2 o3 = vec2(rad * 0.7, rad * 0.7) * texel;
         vec2 o4 = vec2(rad * 0.7, -rad * 0.7) * texel;
         vec3 avg = (
-          sampleBase(v_uv + o1) + sampleBase(v_uv - o1) +
-          sampleBase(v_uv + o2) + sampleBase(v_uv - o2) +
-          sampleBase(v_uv + o3) + sampleBase(v_uv - o3) +
-          sampleBase(v_uv + o4) + sampleBase(v_uv - o4)
+          sampleBase(workUV + o1) + sampleBase(workUV - o1) +
+          sampleBase(workUV + o2) + sampleBase(workUV - o2) +
+          sampleBase(workUV + o3) + sampleBase(workUV - o3) +
+          sampleBase(workUV + o4) + sampleBase(workUV - o4)
         ) * 0.125;
         float avgL = luma(avg);
         if (u_glow > 0.001) {
@@ -1893,6 +2165,26 @@
           float hMask = smoothstep(0.56, 0.96, avgL);
           col += vec3(1.0, 0.26, 0.08) * (hMask * avgL * u_halation * 0.62);
         }
+      }
+
+      // 4b. Soft Mist (Pro-Mist creamy wide highlight veil + gentle highlight softening)
+      if (u_mist > 0.001) {
+        float mR1 = (8.0 + u_mist * 10.0) * resScale;
+        float mR2 = (16.0 + u_mist * 16.0) * resScale;
+        vec3 mInner = (
+          sampleBase(workUV + vec2( mR1, 0.0) * texel) + sampleBase(workUV + vec2(-mR1, 0.0) * texel) +
+          sampleBase(workUV + vec2(0.0,  mR1) * texel) + sampleBase(workUV + vec2(0.0, -mR1) * texel)
+        ) * 0.25;
+        vec3 mOuter = (
+          sampleBase(workUV + vec2( mR2,  mR2) * 0.707 * texel) + sampleBase(workUV + vec2(-mR2,  mR2) * 0.707 * texel) +
+          sampleBase(workUV + vec2( mR2, -mR2) * 0.707 * texel) + sampleBase(workUV + vec2(-mR2, -mR2) * 0.707 * texel)
+        ) * 0.25;
+        vec3 mistAvg = mInner * 0.58 + mOuter * 0.42;
+        float mistL = luma(mistAvg);
+        vec3 mistTint = mix(vec3(mistL), mistAvg, 0.65);
+        float mistMask = smoothstep(0.20, 0.88, mistL);
+        col = mix(col, mistTint, u_mist * 0.22 * mistMask);
+        col += mistTint * (mistMask * u_mist * 0.34);
       }
 
       // 5. Exposure, Shadows, Highlights, Contrast, Blacks
@@ -1953,6 +2245,15 @@
         float vig = 1.0 - smoothstep(0.25, 0.88, d * (1.0 + u_vignette * 0.55));
         col *= mix(1.0, vig, clamp(u_vignette, 0.0, 1.0));
       }
+      // 10b. VHS Analog Scanlines, Soft Matte Lift & Tracking Snow
+      if (u_vhs > 0.001) {
+        float scan = sin(v_uv.y * 420.0 * 3.14159) * 0.5 + 0.5;
+        col *= mix(1.0, 0.88 + scan * 0.12, u_vhs * 0.75);
+        float vNoise = (rand(v_uv * vec2(u_res.x * 0.5, 240.0) + vec2(fract(u_time * 0.17) * 50.0)) - 0.5) * (0.09 * u_vhs);
+        col += vec3(vNoise + vhsLineNoise);
+        col = col * mix(1.0, 0.90, u_vhs) + vec3(0.032, 0.028, 0.038) * u_vhs;
+      }
+
       if (u_grain > 0.001) {
         float g = (rand(v_uv * u_res + vec2(fract(u_time * 0.013) * 100.0)) - 0.5) * u_grain;
         col += vec3(g);
@@ -2016,7 +2317,7 @@
    'u_hsl0','u_hsl1','u_hsl2','u_hsl3','u_hsl4','u_hsl5','u_hsl6','u_hsl7',
    'u_exposure','u_contrast','u_highlights','u_shadows','u_blacks',
    'u_saturation','u_vibrance','u_temperature','u_tint','u_clarity',
-   'u_sharpen','u_glow','u_halation','u_rgbSplit','u_vignette','u_grain',
+   'u_sharpen','u_glow','u_mist','u_halation','u_vhs','u_rgbSplit','u_vignette','u_grain',
    'u_shHue','u_shSat','u_hiHue','u_hiSat','u_stBalance'].forEach(n => {
     U[n] = gl.getUniformLocation(prog, n);
   });
@@ -2125,21 +2426,24 @@
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
   }
 
-  const CURVE_COLORS = { m: '#f5f5f7', r: '#ff5c5c', g: '#4ade80', b: '#60a5fa' };
+  const CURVE_COLORS_DARK = { m: '#f5f5f7', r: '#ff5c5c', g: '#4ade80', b: '#60a5fa' };
+  const CURVE_COLORS_LIGHT = { m: '#111113', r: '#dc2626', g: '#16a34a', b: '#2563eb' };
   let draggingPtIdx = -1;
   let lastTapTime = 0;
   let lastTapIdx = -1;
 
   function drawCurveUI() {
+    const isLight = currentTheme === 'light';
+    const palette = isLight ? CURVE_COLORS_LIGHT : CURVE_COLORS_DARK;
     const W = curveCanvas.width, H = curveCanvas.height;
     const pad = 12;
     const innerW = W - pad * 2, innerH = H - pad * 2;
     curveCtx.clearRect(0, 0, W, H);
-    curveCtx.fillStyle = '#060608';
+    curveCtx.fillStyle = isLight ? '#f2f2ef' : '#060608';
     curveCtx.fillRect(0, 0, W, H);
 
     // Subtle 4x4 grid
-    curveCtx.strokeStyle = 'rgba(255,255,255,0.08)';
+    curveCtx.strokeStyle = isLight ? 'rgba(17,17,19,0.09)' : 'rgba(255,255,255,0.08)';
     curveCtx.lineWidth = 1;
     for (let i = 0; i <= 4; i++) {
       const gx = pad + (innerW * i) / 4;
@@ -2149,7 +2453,7 @@
     }
 
     // Diagonal baseline
-    curveCtx.strokeStyle = 'rgba(255,255,255,0.16)';
+    curveCtx.strokeStyle = isLight ? 'rgba(17,17,19,0.20)' : 'rgba(255,255,255,0.16)';
     curveCtx.setLineDash([4, 4]);
     curveCtx.beginPath();
     curveCtx.moveTo(pad, pad + innerH);
@@ -2160,7 +2464,7 @@
     // Active spline
     const pts = curves[activeCurveCh];
     const lut = buildSplineLUT(pts);
-    curveCtx.strokeStyle = CURVE_COLORS[activeCurveCh];
+    curveCtx.strokeStyle = palette[activeCurveCh];
     curveCtx.lineWidth = 2.2;
     curveCtx.beginPath();
     for (let i = 0; i < 256; i++) {
@@ -2175,8 +2479,8 @@
     pts.forEach((p, idx) => {
       const x = pad + p.x * innerW;
       const y = pad + (1 - p.y) * innerH;
-      curveCtx.fillStyle = idx === draggingPtIdx ? '#fff' : '#09090b';
-      curveCtx.strokeStyle = CURVE_COLORS[activeCurveCh];
+      curveCtx.fillStyle = idx === draggingPtIdx ? (isLight ? '#111113' : '#fff') : (isLight ? '#ffffff' : '#09090b');
+      curveCtx.strokeStyle = palette[activeCurveCh];
       curveCtx.lineWidth = 2;
       curveCtx.beginPath();
       curveCtx.arc(x, y, 5.5, 0, Math.PI * 2);
@@ -2568,7 +2872,7 @@
   }
 
   function loop() {
-    if (mediaType === 'video' || state.grain > 0.001) renderFrame();
+    if (mediaType === 'video' || state.grain > 0.001 || state.vhs > 0.001) renderFrame();
     requestAnimationFrame(loop);
   }
 
@@ -2660,8 +2964,8 @@
     const max = parseFloat(input.max);
     const val = parseFloat(input.value);
     const pct = ((val - min) / (max - min)) * 100;
-    const base = 'rgba(255, 255, 255, 0.14)';
-    const fill = 'rgba(255, 255, 255, 0.92)';
+    const base = currentTheme === 'light' ? 'rgba(17, 17, 19, 0.14)' : 'rgba(255, 255, 255, 0.14)';
+    const fill = currentTheme === 'light' ? 'rgba(17, 17, 19, 0.88)' : 'rgba(255, 255, 255, 0.92)';
     if (bipolar && min < 0 && max > 0) {
       const zeroPct = ((0 - min) / (max - min)) * 100;
       const start = Math.min(zeroPct, pct), end = Math.max(zeroPct, pct);
@@ -3099,7 +3403,7 @@
 
   downloadSampleLutBtn.addEventListener('click', () => {
     const N = 17, data = generateProceduralLut(N, BUILTIN_LUTS[0].fn);
-    const out = ['# VORTEX v4', 'TITLE "Kodak 2383"', `LUT_3D_SIZE ${N}`, 'DOMAIN_MIN 0.0 0.0 0.0', 'DOMAIN_MAX 1.0 1.0 1.0', ''];
+    const out = ['# VORTEX v5', 'TITLE "Kodak 2383"', `LUT_3D_SIZE ${N}`, 'DOMAIN_MIN 0.0 0.0 0.0', 'DOMAIN_MAX 1.0 1.0 1.0', ''];
     for (let i = 0; i < data.length; i += 3) out.push(`${data[i].toFixed(5)} ${data[i+1].toFixed(5)} ${data[i+2].toFixed(5)}`);
     triggerDownload(new Blob([out.join('\n')], { type: 'text/plain' }), 'Vortex_Kodak_2383.cube');
     showToast('Sample .cube downloaded');
@@ -3216,6 +3520,23 @@
     mixValBadge.textContent = Math.round(masterMix * 100);
     mixValBadge.classList.toggle('modified', masterMix < 0.999);
     paintSliderTrack(mixSlider, false);
+  }
+
+  function syncAllSliderTracks() {
+    paintSliderTrack(mixSlider, false);
+    paintSliderTrack(lutIntensitySlider, false);
+    Object.keys(DEFAULTS).forEach(k => {
+      if (sliderInputs[k]) paintSliderTrack(sliderInputs[k], sliderBipolar[k]);
+    });
+    ['shSat', 'hiSat', 'balance'].forEach(k => {
+      if (stInputs[k]) paintSliderTrack(stInputs[k], k === 'balance');
+    });
+    ['h', 's', 'l'].forEach(ch => {
+      if (hslInputs[ch]) paintSliderTrack(hslInputs[ch], true);
+    });
+    ['zoom', 'panX', 'panY'].forEach(k => {
+      if (cropInputs[k]) paintSliderTrack(cropInputs[k], k !== 'zoom');
+    });
   }
 
   function syncAllUI() {
@@ -3407,7 +3728,7 @@
 
   // ===== Share / Import VTX Code + 1-Click Share URL =====
   function encodePreset() {
-    const payload = { v: 4, s: {}, st: {}, h: {}, c: null, b: aspectBarMode || 0 };
+    const payload = { v: 5, s: {}, st: {}, h: {}, c: null, b: aspectBarMode || 0 };
     HSL_BANDS.forEach(band => {
       const v = hslState[band.key];
       if (isBandModified(v)) {
@@ -3444,7 +3765,7 @@
       } catch {}
     }
     const parsed = JSON.parse(atob(clean.replace(/^VTX-/, '')));
-    const srcState = (parsed.v === 3 || parsed.v === 4) ? (parsed.s || {}) : parsed;
+    const srcState = (parsed.v === 3 || parsed.v === 4 || parsed.v === 5) ? (parsed.s || {}) : parsed;
     Object.assign(state, DEFAULTS);
     Object.keys(DEFAULTS).forEach(k => { if (typeof srcState[k] === 'number' && !isNaN(srcState[k])) state[k] = srcState[k]; });
 
@@ -3554,9 +3875,98 @@
     }
   }
 
-  exportBtn.addEventListener('click', async () => {
+  function getExportDimensions(quality) {
+    const aspect = getCropOutAspect();
+    const maxGpu = Math.min(4096, gl.getParameter(gl.MAX_RENDERBUFFER_SIZE) || 4096, gl.getParameter(gl.MAX_TEXTURE_SIZE) || 4096);
+    const srcAspect = srcWidth / Math.max(1, srcHeight);
+    let origW, origH;
+    if (aspect > srcAspect) {
+      origW = srcWidth;
+      origH = srcWidth / aspect;
+    } else {
+      origH = srcHeight;
+      origW = srcHeight * aspect;
+    }
+
+    let targetW = origW, targetH = origH;
+    if (quality === '720p' || quality === '1080p') {
+      const shortCap = quality === '720p' ? 720 : 1080;
+      const curShort = Math.min(origW, origH);
+      const scale = shortCap / Math.max(1, curShort);
+      targetW = origW * scale;
+      targetH = origH * scale;
+    }
+    if (Math.max(targetW, targetH) > maxGpu) {
+      const cap = maxGpu / Math.max(targetW, targetH);
+      targetW *= cap;
+      targetH *= cap;
+    }
+    return {
+      w: Math.max(2, Math.round(targetW / 2) * 2),
+      h: Math.max(2, Math.round(targetH / 2) * 2)
+    };
+  }
+
+  function getExportBitrate(quality) {
+    if (quality === '720p') return 4000000;
+    if (quality === '1080p') return 8000000;
+    return 12000000;
+  }
+
+  function syncExportModalUI() {
+    const isVid = mediaType === 'video' && Boolean(videoEl);
+    exportModalTitle.textContent = isVid ? 'Export Video' : 'Export Image';
+    expFormatSection.style.display = isVid ? 'none' : 'block';
+    const dims = getExportDimensions(exportQuality);
+    expResPreview.textContent = `${dims.w} × ${dims.h}`;
+
+    document.querySelectorAll('#expQualityGrid .exp-opt-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.q === exportQuality);
+    });
+    document.querySelectorAll('#expFormatGrid .exp-opt-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.fmt === exportImgFormat);
+    });
+
+    if (isVid) {
+      const mbps = Math.round(getExportBitrate(exportQuality) / 1000000);
+      expModalNote.textContent = `Records full video + original audio (~${mbps} Mbps). Keep screen on until finished.`;
+    } else {
+      expModalNote.textContent = 'Preview stays lightweight while editing; chosen resolution renders on export.';
+    }
+  }
+
+  document.querySelectorAll('#expQualityGrid .exp-opt-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      exportQuality = btn.dataset.q;
+      try { localStorage.setItem(EXPORT_Q_KEY, exportQuality); } catch {}
+      syncExportModalUI();
+    });
+  });
+
+  document.querySelectorAll('#expFormatGrid .exp-opt-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      exportImgFormat = btn.dataset.fmt;
+      syncExportModalUI();
+    });
+  });
+
+  document.getElementById('cancelExportBtn').addEventListener('click', () => exportModal.classList.remove('open'));
+  exportModal.addEventListener('click', (e) => { if (e.target === exportModal) exportModal.classList.remove('open'); });
+
+  exportBtn.addEventListener('click', () => {
+    if (isRecording) {
+      stopVideoExport();
+      return;
+    }
+    syncExportModalUI();
+    exportModal.classList.add('open');
+  });
+
+  document.getElementById('confirmExportBtn').addEventListener('click', async () => {
+    exportModal.classList.remove('open');
+    const expDims = getExportDimensions(exportQuality);
+
     if (mediaType === 'video' && videoEl) {
-      if (isRecording) { stopVideoExport(); return; }
       if (typeof MediaRecorder === 'undefined' || !canvas.captureStream) {
         return showToast('Video export unavailable');
       }
@@ -3569,6 +3979,10 @@
       exportProgressFill.style.width = '0%';
 
       try {
+        canvas.width = expDims.w;
+        canvas.height = expDims.h;
+        gl.viewport(0, 0, canvas.width, canvas.height);
+
         const graph = ensureVideoAudioGraph(videoEl);
         if (graph && graph.ctx.state === 'suspended') await graph.ctx.resume();
 
@@ -3579,6 +3993,7 @@
         videoEl.pause();
         videoEl.loop = false;
         await seekVideoToStart(videoEl);
+        renderFrame();
 
         const canvasStream = canvas.captureStream(30);
         const tracks = [...canvasStream.getVideoTracks()];
@@ -3589,7 +4004,7 @@
         }
         const combinedStream = new MediaStream(tracks);
         const fmt = pickRecorderFormat();
-        const opts = { videoBitsPerSecond: 6000000, audioBitsPerSecond: 128000 };
+        const opts = { videoBitsPerSecond: getExportBitrate(exportQuality), audioBitsPerSecond: 128000 };
         if (fmt.mime) opts.mimeType = fmt.mime;
 
         const chunks = [];
@@ -3597,7 +4012,9 @@
         mediaRecorder.ondataavailable = (ev) => { if (ev.data && ev.data.size > 0) chunks.push(ev.data); };
         mediaRecorder.onstop = () => {
           isRecording = false;
+          applyCropDimensions();
           updateSplitVisual();
+          renderFrame();
           exportBtn.textContent = 'Export';
           exportBtn.classList.remove('recording');
           exportProgressBar.classList.remove('show');
@@ -3605,8 +4022,8 @@
           updateStatusWhisper();
           if (videoEl) { videoEl.loop = true; videoEl.play().catch(() => {}); playPauseBtn.innerHTML = PAUSE_SVG; }
           if (chunks.length > 0) {
-            triggerDownload(new Blob(chunks, { type: fmt.mime || 'video/webm' }), `vortex-grade.${fmt.ext}`);
-            showToast(`Saved (.${fmt.ext})`);
+            triggerDownload(new Blob(chunks, { type: fmt.mime || 'video/webm' }), `vortex-${exportQuality}.${fmt.ext}`);
+            showToast(`Saved ${exportQuality} (.${fmt.ext})`);
           } else showToast('Export cancelled');
         };
 
@@ -3616,11 +4033,13 @@
         mediaRecorder.start(250);
         await videoEl.play();
         playPauseBtn.innerHTML = PAUSE_SVG;
-        showToast('Exporting video… keep screen on');
+        showToast(`Exporting ${exportQuality}… keep screen on`);
       } catch (err) {
         console.error(err);
         isRecording = false;
+        applyCropDimensions();
         updateSplitVisual();
+        renderFrame();
         exportBtn.textContent = 'Export';
         exportBtn.classList.remove('recording');
         exportProgressBar.classList.remove('show');
@@ -3632,15 +4051,24 @@
       const prevSplit = splitActive;
       splitActive = false;
       cropGridOverlay.classList.remove('show');
+      canvas.width = expDims.w;
+      canvas.height = expDims.h;
+      gl.viewport(0, 0, canvas.width, canvas.height);
       renderFrame();
+
+      const mime = exportImgFormat === 'jpg' ? 'image/jpeg' : 'image/png';
+      const qual = exportImgFormat === 'jpg' ? 0.95 : 1.0;
+      const ext = exportImgFormat === 'jpg' ? 'jpg' : 'png';
+
       canvas.toBlob((blob) => {
+        applyCropDimensions();
         splitActive = prevSplit;
         updateSplitVisual();
         renderFrame();
         if (!blob) return showToast('Export failed');
-        triggerDownload(blob, 'vortex-grade.png');
-        showToast('Image saved');
-      }, 'image/png', 1.0);
+        triggerDownload(blob, `vortex-${exportQuality}.${ext}`);
+        showToast(`Saved ${expDims.w}×${expDims.h} (.${ext})`);
+      }, mime, qual);
     }
   });
 
