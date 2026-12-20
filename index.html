@@ -1,0 +1,1259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>VORTEX CC — Mobile Color Grading Studio</title>
+<style>
+  :root {
+    --bg: #09090d;
+    --surface: #12121a;
+    --surface-2: #1b1b27;
+    --border: rgba(255, 255, 255, 0.08);
+    --accent: #7c5cff;
+    --accent-2: #00e5ff;
+    --text: #f3f4f8;
+    --muted: #9497ad;
+    --danger: #ff4d6d;
+    --radius: 14px;
+  }
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+  }
+  .app {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    width: 100%;
+    max-width: 540px;
+    margin: 0 auto;
+    background: var(--bg);
+  }
+
+  /* Top Bar */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    background: rgba(18, 18, 26, 0.94);
+    border-bottom: 1px solid var(--border);
+    gap: 8px;
+    z-index: 10;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 800;
+    font-size: 15px;
+    letter-spacing: 0.8px;
+  }
+  .brand-dot {
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    display: grid;
+    place-items: center;
+    font-size: 13px;
+    font-weight: 900;
+    color: #09090d;
+    box-shadow: 0 0 14px rgba(124, 92, 255, 0.45);
+  }
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 7px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    transition: transform 0.12s ease, background 0.15s ease;
+  }
+  .btn:active { transform: scale(0.95); }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), #5b3df5);
+    border-color: rgba(124, 92, 255, 0.5);
+    color: #fff;
+    box-shadow: 0 4px 14px rgba(124, 92, 255, 0.35);
+  }
+  .btn-icon {
+    padding: 7px 9px;
+  }
+
+  /* Viewport */
+  .viewport {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at center, #141422 0%, #07070b 100%);
+    overflow: hidden;
+    padding: 10px;
+  }
+  canvas#glCanvas {
+    max-width: 100%;
+    max-height: 100%;
+    border-radius: 12px;
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.65);
+    background: #000;
+    display: block;
+  }
+  .viewport-badges {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    right: 12px;
+    display: flex;
+    justify-content: space-between;
+    pointer-events: none;
+  }
+  .badge {
+    background: rgba(9, 9, 13, 0.72);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    padding: 4px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .badge-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent-2);
+    box-shadow: 0 0 8px var(--accent-2);
+  }
+  .viewport-controls {
+    position: absolute;
+    bottom: 12px;
+    left: 12px;
+    right: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    pointer-events: none;
+  }
+  .viewport-controls > * {
+    pointer-events: auto;
+  }
+  .float-pill {
+    background: rgba(18, 18, 26, 0.82);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .float-pill.active {
+    background: var(--accent);
+    border-color: var(--accent-2);
+  }
+  .video-bar {
+    display: none;
+    gap: 6px;
+  }
+  .video-bar.show {
+    display: inline-flex;
+  }
+
+  /* Bottom Editor Panel */
+  .panel {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    height: 41%;
+    min-height: 255px;
+    max-height: 350px;
+  }
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    border-bottom: 1px solid var(--border);
+    background: #0e0e15;
+  }
+  .tab {
+    background: none;
+    border: none;
+    color: var(--muted);
+    padding: 11px 6px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    cursor: pointer;
+    position: relative;
+  }
+  .tab.active {
+    color: var(--text);
+  }
+  .tab.active::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: 20%;
+    right: 20%;
+    height: 2.5px;
+    border-radius: 99px;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  }
+  .panel-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 14px 18px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* Presets Grid */
+  .preset-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 9px;
+  }
+  .preset-card {
+    background: var(--surface-2);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 8px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.15s ease, transform 0.12s ease;
+  }
+  .preset-card:active { transform: scale(0.96); }
+  .preset-card.active {
+    border-color: var(--accent-2);
+    box-shadow: 0 0 14px rgba(0, 229, 255, 0.2);
+  }
+  .preset-swatch {
+    height: 36px;
+    border-radius: 8px;
+    margin-bottom: 7px;
+  }
+  .preset-name {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .preset-tag {
+    font-size: 9.5px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  /* Sliders */
+  .slider-row {
+    margin-bottom: 13px;
+  }
+  .slider-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 5px;
+    font-size: 12px;
+  }
+  .slider-label {
+    color: var(--text);
+    font-weight: 600;
+  }
+  .slider-val {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px;
+    color: var(--accent-2);
+    background: rgba(0, 229, 255, 0.08);
+    padding: 2px 7px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 6px;
+    border-radius: 999px;
+    background: #252536;
+    outline: none;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #fff;
+    border: 3px solid var(--accent);
+    box-shadow: 0 0 10px rgba(124, 92, 255, 0.6);
+    cursor: pointer;
+  }
+  .hint-line {
+    font-size: 10.5px;
+    color: var(--muted);
+    text-align: center;
+    margin-top: 4px;
+  }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.72);
+    backdrop-filter: blur(6px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 50;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    width: 100%;
+    max-width: 390px;
+    background: var(--surface);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 16px;
+    padding: 16px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+  }
+  .modal h3 {
+    font-size: 15px;
+    margin-bottom: 6px;
+  }
+  .modal p {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 10px;
+    line-height: 1.4;
+  }
+  .modal textarea {
+    width: 100%;
+    height: 82px;
+    background: #0b0b12;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--accent-2);
+    padding: 10px;
+    font-family: ui-monospace, monospace;
+    font-size: 11px;
+    resize: none;
+    user-select: text;
+  }
+  .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    top: 62px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-10px);
+    background: rgba(20, 20, 32, 0.95);
+    border: 1px solid var(--accent-2);
+    color: #fff;
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.2s ease;
+    z-index: 60;
+    white-space: nowrap;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-dot">V</div>
+      <span>VORTEX CC</span>
+    </div>
+    <div class="top-actions">
+      <input type="file" id="mediaInput" accept="image/*,video/*" hidden />
+      <button class="btn" id="uploadBtn" title="Upload Photo or Video">📁 Media</button>
+      <button class="btn btn-icon" id="shareBtn" title="Share / Import CC Code">🔗</button>
+      <button class="btn btn-icon" id="resetBtn" title="Reset All">↺</button>
+      <button class="btn btn-primary" id="exportBtn">⬇ Export</button>
+    </div>
+  </header>
+
+  <!-- Preview Viewport -->
+  <main class="viewport">
+    <canvas id="glCanvas"></canvas>
+    <div class="viewport-badges">
+      <div class="badge"><span class="badge-dot"></span><span id="gpuStatus">WebGL GPU</span></div>
+      <div class="badge" id="presetBadge">Preset: 4K HDR</div>
+    </div>
+    <div class="viewport-controls">
+      <div class="video-bar" id="videoBar">
+        <button class="float-pill" id="playPauseBtn">⏸ Pause</button>
+        <button class="float-pill" id="muteBtn">🔇 Muted</button>
+      </div>
+      <button class="float-pill" id="compareBtn">👁 Hold Compare</button>
+    </div>
+  </main>
+
+  <!-- Editor Panel -->
+  <section class="panel">
+    <nav class="tabs">
+      <button class="tab active" data-tab="presets">Presets</button>
+      <button class="tab" data-tab="light">Light</button>
+      <button class="tab" data-tab="color">Color</button>
+      <button class="tab" data-tab="fx">AM / AE FX</button>
+    </nav>
+
+    <div class="panel-body">
+      <!-- Presets Tab -->
+      <div class="tab-content active" id="tab-presets">
+        <div class="preset-grid" id="presetGrid"></div>
+      </div>
+
+      <!-- Light Tab -->
+      <div class="tab-content" id="tab-light">
+        <div id="lightSliders"></div>
+        <div class="hint-line">Tip: Tap any value badge to reset that slider</div>
+      </div>
+
+      <!-- Color Tab -->
+      <div class="tab-content" id="tab-color">
+        <div id="colorSliders"></div>
+        <div class="hint-line">Tip: Tap any value badge to reset that slider</div>
+      </div>
+
+      <!-- FX Tab -->
+      <div class="tab-content" id="tab-fx">
+        <div id="fxSliders"></div>
+        <div class="hint-line">Tip: Glow + Sharpen + Vignette = classic AM Quality CC</div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- Share / Import Preset Modal -->
+<div class="modal-backdrop" id="shareModal">
+  <div class="modal">
+    <h3>Share / Import CC Preset Code</h3>
+    <p>Copy this code to share your exact CC settings, or paste someone else's VTX code below and tap Apply.</p>
+    <textarea id="presetCodeBox" spellcheck="false"></textarea>
+    <div class="modal-actions">
+      <button class="btn" id="closeModalBtn">Close</button>
+      <button class="btn" id="copyCodeBtn">Copy Code</button>
+      <button class="btn btn-primary" id="applyCodeBtn">Apply Code</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  // ===== 1. Parameters & Presets =====
+  const DEFAULTS = {
+    exposure: 0,
+    contrast: 0,
+    highlights: 0,
+    shadows: 0,
+    blacks: 0,
+    saturation: 0,
+    vibrance: 0,
+    temperature: 0,
+    tint: 0,
+    sharpen: 0,
+    glow: 0,
+    rgbSplit: 0,
+    vignette: 0,
+    grain: 0
+  };
+
+  const SLIDER_GROUPS = {
+    light: [
+      { key: 'exposure',   label: 'Exposure',   min: -1.5, max: 1.5, step: 0.01 },
+      { key: 'contrast',   label: 'Contrast',   min: -1.0, max: 1.0, step: 0.01 },
+      { key: 'highlights', label: 'Highlights', min: -1.0, max: 1.0, step: 0.01 },
+      { key: 'shadows',    label: 'Shadows',    min: -1.0, max: 1.0, step: 0.01 },
+      { key: 'blacks',     label: 'Fade / Blacks', min: -0.5, max: 0.5, step: 0.01 }
+    ],
+    color: [
+      { key: 'saturation',  label: 'Saturation',  min: -1.0, max: 1.2, step: 0.01 },
+      { key: 'vibrance',    label: 'Vibrance',    min: -1.0, max: 1.0, step: 0.01 },
+      { key: 'temperature', label: 'Temperature', min: -1.0, max: 1.0, step: 0.01 },
+      { key: 'tint',        label: 'Tint',        min: -1.0, max: 1.0, step: 0.01 }
+    ],
+    fx: [
+      { key: 'sharpen',  label: '4K Sharpen',          min: 0, max: 1.5, step: 0.01 },
+      { key: 'glow',     label: 'AE Glow / Bloom',     min: 0, max: 1.5, step: 0.01 },
+      { key: 'rgbSplit', label: 'Chromatic Aberration',min: 0, max: 1.0, step: 0.01 },
+      { key: 'vignette', label: 'Vignette',            min: 0, max: 1.2, step: 0.01 },
+      { key: 'grain',    label: 'Film Grain',          min: 0, max: 0.4, step: 0.01 }
+    ]
+  };
+
+  const PRESETS = [
+    {
+      name: 'Original', tag: 'Flat',
+      grad: 'linear-gradient(135deg, #3b3b4f, #1f1f2b)',
+      vals: { ...DEFAULTS }
+    },
+    {
+      name: '4K HDR', tag: 'AM Crisp',
+      grad: 'linear-gradient(135deg, #00e5ff, #7c5cff)',
+      vals: { ...DEFAULTS, exposure: 0.12, contrast: 0.28, highlights: -0.22, shadows: 0.32, saturation: 0.22, vibrance: 0.28, sharpen: 0.85, glow: 0.22, vignette: 0.25 }
+    },
+    {
+      name: 'Dark CC', tag: 'Moody Edit',
+      grad: 'linear-gradient(135deg, #0f172a, #312e81)',
+      vals: { ...DEFAULTS, exposure: -0.22, contrast: 0.36, highlights: -0.35, shadows: -0.25, blacks: -0.06, saturation: -0.18, temperature: -0.22, sharpen: 0.65, glow: 0.28, vignette: 0.65 }
+    },
+    {
+      name: 'Anime Glow', tag: 'AE Bloom',
+      grad: 'linear-gradient(135deg, #ff4d94, #6366f1)',
+      vals: { ...DEFAULTS, exposure: 0.18, contrast: 0.24, highlights: 0.15, saturation: 0.38, vibrance: 0.35, tint: 0.18, sharpen: 0.55, glow: 0.92, rgbSplit: 0.28, vignette: 0.32 }
+    },
+    {
+      name: 'Teal & Orange', tag: 'Cinema',
+      grad: 'linear-gradient(135deg, #0ea5e9, #f97316)',
+      vals: { ...DEFAULTS, exposure: 0.05, contrast: 0.32, highlights: -0.18, shadows: 0.12, saturation: 0.16, temperature: 0.24, tint: -0.16, sharpen: 0.45, glow: 0.25, vignette: 0.45 }
+    },
+    {
+      name: 'Clean Quality', tag: 'Reels Topaz',
+      grad: 'linear-gradient(135deg, #38bdf8, #e2e8f0)',
+      vals: { ...DEFAULTS, exposure: 0.14, contrast: 0.18, highlights: -0.12, shadows: 0.22, vibrance: 0.24, sharpen: 1.15, glow: 0.16, vignette: 0.15 }
+    },
+    {
+      name: 'Cyber Neon', tag: 'RGB Split',
+      grad: 'linear-gradient(135deg, #d946ef, #06b6d4)',
+      vals: { ...DEFAULTS, exposure: 0.08, contrast: 0.40, saturation: 0.45, temperature: -0.28, tint: 0.32, sharpen: 0.70, glow: 0.78, rgbSplit: 0.55, vignette: 0.50 }
+    },
+    {
+      name: 'Warm Gold', tag: 'Sunset CC',
+      grad: 'linear-gradient(135deg, #f59e0b, #b45309)',
+      vals: { ...DEFAULTS, exposure: 0.16, contrast: 0.18, highlights: -0.15, shadows: 0.20, blacks: 0.05, saturation: 0.20, temperature: 0.48, glow: 0.52, grain: 0.08, vignette: 0.35 }
+    },
+    {
+      name: 'Vintage 35mm', tag: 'Film Fade',
+      grad: 'linear-gradient(135deg, #78716c, #d6d3d1)',
+      vals: { ...DEFAULTS, exposure: -0.05, contrast: -0.08, blacks: 0.14, saturation: -0.26, temperature: 0.22, glow: 0.30, grain: 0.24, vignette: 0.55 }
+    }
+  ];
+
+  const state = { ...PRESETS[1].vals };
+  let activePresetName = PRESETS[1].name;
+  let compareMode = false;
+  let mediaType = 'demo'; // 'demo' | 'image' | 'video'
+  let videoEl = null;
+  let sourceImage = null;
+  let isRecording = false;
+  let mediaRecorder = null;
+  let startTime = performance.now();
+
+  // ===== 2. DOM Elements =====
+  const canvas = document.getElementById('glCanvas');
+  const mediaInput = document.getElementById('mediaInput');
+  const uploadBtn = document.getElementById('uploadBtn');
+  const shareBtn = document.getElementById('shareBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const exportBtn = document.getElementById('exportBtn');
+  const compareBtn = document.getElementById('compareBtn');
+  const presetBadge = document.getElementById('presetBadge');
+  const gpuStatus = document.getElementById('gpuStatus');
+  const videoBar = document.getElementById('videoBar');
+  const playPauseBtn = document.getElementById('playPauseBtn');
+  const muteBtn = document.getElementById('muteBtn');
+  const shareModal = document.getElementById('shareModal');
+  const presetCodeBox = document.getElementById('presetCodeBox');
+  const toastEl = document.getElementById('toast');
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => toastEl.classList.remove('show'), 2200);
+  }
+
+  // ===== 3. WebGL Shader Engine =====
+  const gl = canvas.getContext('webgl', {
+    preserveDrawingBuffer: true,
+    premultipliedAlpha: false,
+    antialias: false
+  });
+
+  if (!gl) {
+    gpuStatus.textContent = 'WebGL Unavailable';
+    showToast('WebGL not supported in this browser');
+    return;
+  }
+
+  const VS = `
+    attribute vec2 a_pos;
+    varying vec2 v_uv;
+    void main() {
+      v_uv = vec2(a_pos.x * 0.5 + 0.5, 1.0 - (a_pos.y * 0.5 + 0.5));
+      gl_Position = vec4(a_pos, 0.0, 1.0);
+    }
+  `;
+
+  const FS = `
+    #ifdef GL_FRAGMENT_PRECISION_HIGH
+      precision highp float;
+    #else
+      precision mediump float;
+    #endif
+
+    uniform sampler2D u_tex;
+    uniform vec2 u_res;
+    uniform float u_time;
+    uniform float u_compare;
+
+    uniform float u_exposure;
+    uniform float u_contrast;
+    uniform float u_highlights;
+    uniform float u_shadows;
+    uniform float u_blacks;
+    uniform float u_saturation;
+    uniform float u_vibrance;
+    uniform float u_temperature;
+    uniform float u_tint;
+    uniform float u_sharpen;
+    uniform float u_glow;
+    uniform float u_rgbSplit;
+    uniform float u_vignette;
+    uniform float u_grain;
+
+    varying vec2 v_uv;
+
+    float luma(vec3 c) {
+      return dot(c, vec3(0.2126, 0.7152, 0.0722));
+    }
+
+    float rand(vec2 co) {
+      return fract(sin(dot(co.xy, vec2(12.9898, 78.233))) * 43758.5453);
+    }
+
+    vec3 sampleBase(vec2 uv) {
+      return texture2D(u_tex, clamp(uv, 0.001, 0.999)).rgb;
+    }
+
+    void main() {
+      vec3 orig = sampleBase(v_uv);
+      if (u_compare > 0.5) {
+        gl_FragColor = vec4(orig, 1.0);
+        return;
+      }
+
+      vec2 texel = 1.0 / max(u_res, vec2(1.0));
+      vec3 col = orig;
+
+      // 1. Chromatic Aberration (RGB Split)
+      if (u_rgbSplit > 0.001) {
+        vec2 dir = v_uv - vec2(0.5);
+        float shift = u_rgbSplit * 0.012;
+        float r = sampleBase(v_uv + dir * shift).r;
+        float g = col.g;
+        float b = sampleBase(v_uv - dir * shift).b;
+        col = vec3(r, g, b);
+      }
+
+      // 2. 4K Unsharp Mask / Sharpen
+      if (u_sharpen > 0.001) {
+        vec3 n = sampleBase(v_uv + vec2(0.0, -texel.y));
+        vec3 s = sampleBase(v_uv + vec2(0.0,  texel.y));
+        vec3 e = sampleBase(v_uv + vec2( texel.x, 0.0));
+        vec3 w = sampleBase(v_uv + vec2(-texel.x, 0.0));
+        vec3 blur = (n + s + e + w) * 0.25;
+        col += (col - blur) * (u_sharpen * 1.35);
+      }
+
+      // 3. AE Glow / Bloom (multi-tap bright pass)
+      if (u_glow > 0.001) {
+        vec3 bloom = vec3(0.0);
+        float rad = 4.0 + u_glow * 6.0;
+        vec2 o1 = vec2(rad, 0.0) * texel;
+        vec2 o2 = vec2(0.0, rad) * texel;
+        vec2 o3 = vec2(rad * 0.7, rad * 0.7) * texel;
+        vec2 o4 = vec2(rad * 0.7, -rad * 0.7) * texel;
+
+        vec3 s1 = sampleBase(v_uv + o1);
+        vec3 s2 = sampleBase(v_uv - o1);
+        vec3 s3 = sampleBase(v_uv + o2);
+        vec3 s4 = sampleBase(v_uv - o2);
+        vec3 s5 = sampleBase(v_uv + o3);
+        vec3 s6 = sampleBase(v_uv - o3);
+        vec3 s7 = sampleBase(v_uv + o4);
+        vec3 s8 = sampleBase(v_uv - o4);
+
+        vec3 avg = (s1+s2+s3+s4+s5+s6+s7+s8) * 0.125;
+        float bright = smoothstep(0.45, 0.95, luma(avg));
+        bloom = avg * bright;
+        col += bloom * (u_glow * 0.65);
+      }
+
+      // 4. Exposure
+      col *= pow(2.0, u_exposure);
+
+      // 5. Shadows & Highlights
+      float lum = luma(clamp(col, 0.0, 1.0));
+      float shadowMask = pow(1.0 - lum, 2.0);
+      float highMask = pow(lum, 2.0);
+      col += col * (u_shadows * 0.55 * shadowMask);
+      col += (vec3(1.0) - col) * (u_highlights * 0.45 * highMask);
+
+      // 6. Contrast
+      col = (col - 0.5) * (1.0 + u_contrast * 0.85) + 0.5;
+
+      // 7. Blacks / Film Fade
+      col = col + u_blacks * (1.0 - smoothstep(0.0, 0.55, lum));
+
+      // 8. Temperature & Tint
+      col.r += u_temperature * 0.12;
+      col.b -= u_temperature * 0.12;
+      col.g += u_tint * 0.08;
+      col.r -= u_tint * 0.04;
+      col.b -= u_tint * 0.04;
+
+      // 9. Saturation & Vibrance
+      float gray = luma(col);
+      float maxC = max(col.r, max(col.g, col.b));
+      float minC = min(col.r, min(col.g, col.b));
+      float sat = maxC - minC;
+      float vibAmt = u_vibrance * (1.0 - sat);
+      col = mix(vec3(gray), col, 1.0 + u_saturation + vibAmt);
+
+      // 10. Vignette
+      if (u_vignette > 0.001) {
+        float d = distance(v_uv, vec2(0.5));
+        float vig = smoothstep(0.88, 0.25, d * (1.0 + u_vignette * 0.55));
+        col *= mix(1.0, vig, clamp(u_vignette, 0.0, 1.0));
+      }
+
+      // 11. Film Grain
+      if (u_grain > 0.001) {
+        float g = (rand(v_uv * u_res + vec2(fract(u_time * 0.013) * 100.0)) - 0.5) * u_grain;
+        col += vec3(g);
+      }
+
+      gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+    }
+  `;
+
+  function compileShader(type, src) {
+    const sh = gl.createShader(type);
+    gl.shaderSource(sh, src);
+    gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+      console.error(gl.getShaderInfoLog(sh));
+      throw new Error('Shader compile failed');
+    }
+    return sh;
+  }
+
+  const prog = gl.createProgram();
+  gl.attachShader(prog, compileShader(gl.VERTEX_SHADER, VS));
+  gl.attachShader(prog, compileShader(gl.FRAGMENT_SHADER, FS));
+  gl.linkProgram(prog);
+  gl.useProgram(prog);
+
+  const buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+  const posLoc = gl.getAttribLocation(prog, 'a_pos');
+  gl.enableVertexAttribArray(posLoc);
+  gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+
+  const tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+
+  const U = {};
+  ['u_res','u_time','u_compare','u_exposure','u_contrast','u_highlights','u_shadows',
+   'u_blacks','u_saturation','u_vibrance','u_temperature','u_tint','u_sharpen',
+   'u_glow','u_rgbSplit','u_vignette','u_grain'].forEach(name => {
+    U[name] = gl.getUniformLocation(prog, name);
+  });
+
+  // ===== 4. Procedural Demo Scene (Cyberpunk / Anime Night) =====
+  function createDemoCanvas() {
+    const c = document.createElement('canvas');
+    c.width = 900;
+    c.height = 1125;
+    const ctx = c.getContext('2d');
+
+    // Sky gradient
+    const sky = ctx.createLinearGradient(0, 0, 0, c.height);
+    sky.addColorStop(0, '#090b1e');
+    sky.addColorStop(0.42, '#1d1646');
+    sky.addColorStop(0.72, '#5c1f57');
+    sky.addColorStop(1, '#120d1d');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, c.width, c.height);
+
+    // Neon Moon / Sun
+    const sun = ctx.createRadialGradient(450, 390, 20, 450, 390, 220);
+    sun.addColorStop(0, '#fff7d6');
+    sun.addColorStop(0.32, '#ff6a88');
+    sun.addColorStop(0.7, 'rgba(124, 92, 255, 0.35)');
+    sun.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = sun;
+    ctx.beginPath();
+    ctx.arc(450, 390, 220, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Stars
+    for (let i = 0; i < 85; i++) {
+      const x = (Math.sin(i * 91.7) * 0.5 + 0.5) * c.width;
+      const y = (Math.cos(i * 47.3) * 0.5 + 0.5) * 480;
+      const r = (i % 3) * 0.8 + 0.7;
+      ctx.fillStyle = `rgba(255,255,255,${0.35 + (i % 5) * 0.13})`;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // City Skyline Silhouette + Neon Windows
+    const buildings = [
+      [0, 560, 120, 565], [105, 490, 110, 635], [200, 610, 130, 515],
+      [315, 530, 95, 595], [495, 520, 110, 605], [590, 460, 125, 665],
+      [700, 550, 115, 575], [795, 480, 110, 645]
+    ];
+    buildings.forEach(([x, y, w, h], idx) => {
+      ctx.fillStyle = idx % 2 === 0 ? '#0d0c18' : '#141226';
+      ctx.fillRect(x, y, w, h);
+      // Glowing windows
+      for (let wy = y + 20; wy < 900; wy += 24) {
+        for (let wx = x + 14; wx < x + w - 18; wx += 22) {
+          if ((wx + wy + idx) % 3 !== 0) {
+            ctx.fillStyle = (wx + wy) % 2 === 0 ? 'rgba(0, 229, 255, 0.75)' : 'rgba(255, 110, 199, 0.72)';
+            ctx.fillRect(wx, wy, 10, 12);
+          }
+        }
+      }
+    });
+
+    // Wet Street Reflection
+    const road = ctx.createLinearGradient(0, 820, 0, c.height);
+    road.addColorStop(0, '#130f24');
+    road.addColorStop(1, '#07060d');
+    ctx.fillStyle = road;
+    ctx.fillRect(0, 820, c.width, 305);
+
+    // Neon light streaks on street
+    const streaks = [
+      ['#00e5ff', 170, 845, 220, 8],
+      ['#ff3d8b', 470, 880, 260, 9],
+      ['#a855f7', 260, 940, 340, 10],
+      ['#f59e0b', 560, 995, 220, 7],
+      ['#00e5ff', 130, 1035, 300, 8]
+    ];
+    streaks.forEach(([color, x, y, w, h]) => {
+      ctx.fillStyle = color;
+      ctx.globalAlpha = 0.6;
+      ctx.fillRect(x, y, w, h);
+    });
+    ctx.globalAlpha = 1;
+
+    // Foreground Hero Silhouette
+    ctx.fillStyle = '#08070f';
+    ctx.beginPath();
+    ctx.arc(450, 665, 58, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(335, 920);
+    ctx.quadraticCurveTo(360, 735, 450, 735);
+    ctx.quadraticCurveTo(540, 735, 565, 920);
+    ctx.closePath();
+    ctx.fill();
+
+    // Rim highlight on silhouette
+    ctx.strokeStyle = '#00e5ff';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(450, 665, 59, Math.PI * 1.1, Math.PI * 1.85);
+    ctx.stroke();
+
+    // Watermark label inside demo
+    ctx.fillStyle = 'rgba(255,255,255,0.72)';
+    ctx.font = '700 22px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('DEMO SCENE • TAP "📁 MEDIA" TO LOAD PHOTO / VIDEO', 450, 1085);
+
+    return c;
+  }
+
+  function resizeCanvas(w, h) {
+    const maxDim = 1280;
+    const scale = Math.min(1, maxDim / Math.max(w, h));
+    canvas.width = Math.max(2, Math.round(w * scale));
+    canvas.height = Math.max(2, Math.round(h * scale));
+    gl.viewport(0, 0, canvas.width, canvas.height);
+  }
+
+  function uploadTexture(source) {
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+  }
+
+  function renderFrame() {
+    if (mediaType === 'video' && videoEl && videoEl.readyState >= 2) {
+      uploadTexture(videoEl);
+    }
+    gl.useProgram(prog);
+    gl.uniform2f(U.u_res, canvas.width, canvas.height);
+    gl.uniform1f(U.u_time, (performance.now() - startTime) * 0.001);
+    gl.uniform1f(U.u_compare, compareMode ? 1.0 : 0.0);
+
+    gl.uniform1f(U.u_exposure, state.exposure);
+    gl.uniform1f(U.u_contrast, state.contrast);
+    gl.uniform1f(U.u_highlights, state.highlights);
+    gl.uniform1f(U.u_shadows, state.shadows);
+    gl.uniform1f(U.u_blacks, state.blacks);
+    gl.uniform1f(U.u_saturation, state.saturation);
+    gl.uniform1f(U.u_vibrance, state.vibrance);
+    gl.uniform1f(U.u_temperature, state.temperature);
+    gl.uniform1f(U.u_tint, state.tint);
+    gl.uniform1f(U.u_sharpen, state.sharpen);
+    gl.uniform1f(U.u_glow, state.glow);
+    gl.uniform1f(U.u_rgbSplit, state.rgbSplit);
+    gl.uniform1f(U.u_vignette, state.vignette);
+    gl.uniform1f(U.u_grain, state.grain);
+
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+
+  function loop() {
+    if (mediaType === 'video' || state.grain > 0.001) {
+      renderFrame();
+    }
+    requestAnimationFrame(loop);
+  }
+
+  // ===== 5. Build UI (Presets + Sliders) =====
+  const presetGrid = document.getElementById('presetGrid');
+  const sliderInputs = {};
+  const sliderBadges = {};
+
+  function renderPresets() {
+    presetGrid.innerHTML = '';
+    PRESETS.forEach(p => {
+      const card = document.createElement('div');
+      card.className = 'preset-card' + (p.name === activePresetName ? ' active' : '');
+      card.innerHTML = `
+        <div class="preset-swatch" style="background:${p.grad}"></div>
+        <div class="preset-name">${p.name}</div>
+        <div class="preset-tag">${p.tag}</div>
+      `;
+      card.addEventListener('click', () => applyPreset(p));
+      presetGrid.appendChild(card);
+    });
+  }
+
+  function formatVal(val) {
+    const n = Math.round(val * 100);
+    return (n > 0 ? '+' : '') + n;
+  }
+
+  function buildSliderGroup(containerId, items) {
+    const wrap = document.getElementById(containerId);
+    wrap.innerHTML = '';
+    items.forEach(item => {
+      const row = document.createElement('div');
+      row.className = 'slider-row';
+      row.innerHTML = `
+        <div class="slider-head">
+          <span class="slider-label">${item.label}</span>
+          <span class="slider-val" data-reset="${item.key}">${formatVal(state[item.key])}</span>
+        </div>
+        <input type="range" min="${item.min}" max="${item.max}" step="${item.step}" value="${state[item.key]}" data-key="${item.key}" />
+      `;
+      const input = row.querySelector('input');
+      const badge = row.querySelector('.slider-val');
+      sliderInputs[item.key] = input;
+      sliderBadges[item.key] = badge;
+
+      input.addEventListener('input', () => {
+        state[item.key] = parseFloat(input.value);
+        badge.textContent = formatVal(state[item.key]);
+        activePresetName = 'Custom';
+        presetBadge.textContent = 'Preset: Custom';
+        document.querySelectorAll('.preset-card').forEach(c => c.classList.remove('active'));
+        renderFrame();
+      });
+
+      badge.addEventListener('click', () => {
+        state[item.key] = DEFAULTS[item.key];
+        input.value = DEFAULTS[item.key];
+        badge.textContent = formatVal(DEFAULTS[item.key]);
+        renderFrame();
+      });
+
+      wrap.appendChild(row);
+    });
+  }
+
+  function syncSlidersUI() {
+    Object.keys(DEFAULTS).forEach(k => {
+      if (sliderInputs[k]) {
+        sliderInputs[k].value = state[k];
+        sliderBadges[k].textContent = formatVal(state[k]);
+      }
+    });
+  }
+
+  function applyPreset(preset) {
+    Object.assign(state, DEFAULTS, preset.vals);
+    activePresetName = preset.name;
+    presetBadge.textContent = 'Preset: ' + preset.name;
+    syncSlidersUI();
+    renderPresets();
+    renderFrame();
+  }
+
+  // Tabs switching
+  document.querySelectorAll('.tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+    });
+  });
+
+  // Compare Hold
+  const startCompare = (e) => { e.preventDefault(); compareMode = true; compareBtn.classList.add('active'); renderFrame(); };
+  const stopCompare  = ()  => { compareMode = false; compareBtn.classList.remove('active'); renderFrame(); };
+  compareBtn.addEventListener('mousedown', startCompare);
+  compareBtn.addEventListener('touchstart', startCompare, { passive: false });
+  window.addEventListener('mouseup', stopCompare);
+  window.addEventListener('touchend', stopCompare);
+  window.addEventListener('touchcancel', stopCompare);
+
+  // Reset
+  resetBtn.addEventListener('click', () => {
+    applyPreset(PRESETS[0]);
+    showToast('All CC sliders reset');
+  });
+
+  // ===== 6. Upload Photo / Video =====
+  uploadBtn.addEventListener('click', () => mediaInput.click());
+
+  mediaInput.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+
+    if (videoEl) {
+      videoEl.pause();
+      videoEl.src = '';
+      videoEl = null;
+    }
+
+    if (file.type.startsWith('video/')) {
+      const v = document.createElement('video');
+      v.src = url;
+      v.loop = true;
+      v.muted = true;
+      v.playsInline = true;
+      v.crossOrigin = 'anonymous';
+      v.addEventListener('loadedmetadata', () => {
+        videoEl = v;
+        mediaType = 'video';
+        resizeCanvas(v.videoWidth || 720, v.videoHeight || 1280);
+        videoBar.classList.add('show');
+        playPauseBtn.textContent = '⏸ Pause';
+        muteBtn.textContent = '🔇 Muted';
+        v.play().catch(() => {});
+        showToast('Video loaded — real-time GPU CC active');
+      });
+    } else {
+      const img = new Image();
+      img.onload = () => {
+        sourceImage = img;
+        mediaType = 'image';
+        videoBar.classList.remove('show');
+        resizeCanvas(img.naturalWidth, img.naturalHeight);
+        uploadTexture(img);
+        renderFrame();
+        showToast('Photo loaded');
+      };
+      img.src = url;
+    }
+  });
+
+  playPauseBtn.addEventListener('click', () => {
+    if (!videoEl) return;
+    if (videoEl.paused) {
+      videoEl.play();
+      playPauseBtn.textContent = '⏸ Pause';
+    } else {
+      videoEl.pause();
+      playPauseBtn.textContent = '▶ Play';
+    }
+  });
+
+  muteBtn.addEventListener('click', () => {
+    if (!videoEl) return;
+    videoEl.muted = !videoEl.muted;
+    muteBtn.textContent = videoEl.muted ? '🔇 Muted' : '🔊 Sound';
+  });
+
+  // ===== 7. Share / Import VTX Preset Code =====
+  function encodePreset() {
+    const compact = {};
+    Object.keys(DEFAULTS).forEach(k => {
+      if (Math.abs(state[k]) > 0.001) compact[k] = Number(state[k].toFixed(3));
+    });
+    return 'VTX-' + btoa(JSON.stringify(compact));
+  }
+
+  shareBtn.addEventListener('click', () => {
+    presetCodeBox.value = encodePreset();
+    shareModal.classList.add('open');
+  });
+  document.getElementById('closeModalBtn').addEventListener('click', () => shareModal.classList.remove('open'));
+  shareModal.addEventListener('click', (e) => { if (e.target === shareModal) shareModal.classList.remove('open'); });
+
+  document.getElementById('copyCodeBtn').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(presetCodeBox.value.trim());
+      showToast('CC Preset Code copied!');
+    } catch {
+      presetCodeBox.select();
+      document.execCommand('copy');
+      showToast('CC Preset Code copied!');
+    }
+  });
+
+  document.getElementById('applyCodeBtn').addEventListener('click', () => {
+    try {
+      const raw = presetCodeBox.value.trim().replace(/^VTX-/, '');
+      const parsed = JSON.parse(atob(raw));
+      Object.assign(state, DEFAULTS);
+      Object.keys(DEFAULTS).forEach(k => {
+        if (typeof parsed[k] === 'number' && !isNaN(parsed[k])) state[k] = parsed[k];
+      });
+      activePresetName = 'Imported';
+      presetBadge.textContent = 'Preset: Imported';
+      syncSlidersUI();
+      renderPresets();
+      renderFrame();
+      shareModal.classList.remove('open');
+      showToast('Imported CC applied!');
+    } catch {
+      showToast('Invalid VTX Preset Code');
+    }
+  });
+
+  // ===== 8. Export Photo / Record Graded Video =====
+  function triggerDownload(blob, filename) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  }
+
+  exportBtn.addEventListener('click', () => {
+    if (mediaType === 'video' && videoEl) {
+      if (isRecording && mediaRecorder) {
+        mediaRecorder.stop();
+        return;
+      }
+      if (typeof MediaRecorder === 'undefined' || !canvas.captureStream) {
+        showToast('Video export not supported on this browser');
+        return;
+      }
+      const stream = canvas.captureStream(30);
+      const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
+        ? 'video/webm;codecs=vp9'
+        : 'video/webm';
+      const chunks = [];
+      mediaRecorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 6000000 });
+      mediaRecorder.ondataavailable = (ev) => { if (ev.data.size > 0) chunks.push(ev.data); };
+      mediaRecorder.onstop = () => {
+        isRecording = false;
+        exportBtn.textContent = '⬇ Export';
+        const blob = new Blob(chunks, { type: mime });
+        triggerDownload(blob, 'vortex-cc-video.webm');
+        showToast('Graded video downloaded!');
+      };
+      videoEl.currentTime = 0;
+      videoEl.play();
+      mediaRecorder.start();
+      isRecording = true;
+      exportBtn.textContent = '⏹ Stop Rec';
+      showToast('Recording graded video... Tap Stop Rec to save');
+    } else {
+      renderFrame();
+      canvas.toBlob((blob) => {
+        if (!blob) return showToast('Export failed');
+        triggerDownload(blob, 'vortex-cc-edit.png');
+        showToast('HD Photo exported!');
+      }, 'image/png', 1.0);
+    }
+  });
+
+  // ===== 9. Initialize App =====
+  const demo = createDemoCanvas();
+  sourceImage = demo;
+  resizeCanvas(demo.width, demo.height);
+  uploadTexture(demo);
+
+  buildSliderGroup('lightSliders', SLIDER_GROUPS.light);
+  buildSliderGroup('colorSliders', SLIDER_GROUPS.color);
+  buildSliderGroup('fxSliders', SLIDER_GROUPS.fx);
+  renderPresets();
+  renderFrame();
+  loop();
+})();
+</script>
+</body>
+</html>
