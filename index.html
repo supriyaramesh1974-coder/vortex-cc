@@ -7,11 +7,11 @@
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-<meta name="description" content="Minimalist real-time GPU color grading studio with Export Quality selector, Soft Mist & VHS film FX, Light/Dark theme, 8-color HSL Mixer, Crop Ratio, RGB Curves, Split Toning, and 3D .cube LUTs." />
+<meta name="description" content="Minimalist real-time GPU color grading studio with Polaroid & minimal border frames, optional VHS date stamp, film & B&W presets, Export Quality selector, Soft Mist & VHS FX, Light/Dark theme, HSL Mixer, and 3D .cube LUTs." />
 <link rel="manifest" href="./manifest.json" />
 <link rel="icon" type="image/svg+xml" href="./icon.svg" />
 <link rel="apple-touch-icon" href="./icon-192.png" />
-<title>VORTEX v5 — Minimal Color Grading</title>
+<title>VORTEX v6 — Minimal Color Grading</title>
 <style>
   :root {
     --bg: #000000;
@@ -217,7 +217,7 @@
     touch-action: none;
   }
 
-  canvas#glCanvas {
+  canvas#outCanvas {
     max-width: 100%;
     max-height: calc(100dvh - 332px);
     width: auto;
@@ -976,6 +976,115 @@
     color: #111113;
   }
 
+  /* ===== Frame & VHS Date Stamp Controls ===== */
+  .pill-scroll-row {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    margin-bottom: 11px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .pill-scroll-row::-webkit-scrollbar { display: none; }
+
+  .fx-opt-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 11px;
+  }
+  .swatch-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .color-chip {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 1.5px solid var(--border-strong);
+    cursor: pointer;
+    transition: transform 0.12s ease, box-shadow 0.15s ease;
+    flex-shrink: 0;
+  }
+  .color-chip:active { transform: scale(0.9); }
+  .color-chip.active {
+    box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--accent);
+    border-color: transparent;
+  }
+
+  .date-input {
+    height: 28px;
+    padding: 0 9px;
+    border-radius: 8px;
+    border: 1px solid var(--border-strong);
+    background: var(--input-bg);
+    color: var(--text);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    outline: none;
+    color-scheme: dark;
+  }
+  [data-theme="light"] .date-input {
+    color-scheme: light;
+  }
+  .date-input:focus {
+    border-color: var(--accent);
+  }
+
+  .mini-pill-group {
+    display: inline-flex;
+    gap: 4px;
+    flex-wrap: nowrap;
+  }
+  .mini-pill {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text-2);
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 4px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .mini-pill.active {
+    background: var(--accent);
+    color: var(--accent-ink);
+    border-color: var(--accent);
+  }
+
+  .toggle-switch {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    height: 26px;
+    padding: 0 11px;
+    border-radius: 999px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface-2);
+    color: var(--text-2);
+    font-size: 9.5px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .toggle-switch.active {
+    background: var(--accent);
+    color: var(--accent-ink);
+    border-color: var(--accent);
+  }
+
+  .mono-chip {
+    font-family: ui-monospace, "Courier New", Menlo, monospace;
+    letter-spacing: 0.04em;
+  }
+
   /* ===== Toast ===== */
   .toast {
     position: fixed; top: 58px; left: 50%;
@@ -1055,7 +1164,7 @@
     <div class="status-whisper" id="statusWhisper">4K HDR</div>
 
     <div class="canvas-stage" id="canvasStage">
-      <canvas id="glCanvas"></canvas>
+      <canvas id="outCanvas"></canvas>
       <div class="crop-grid-overlay" id="cropGridOverlay">
         <i class="v1"></i><i class="v2"></i><i class="h1"></i><i class="h2"></i>
       </div>
@@ -1225,17 +1334,98 @@
         <div class="crop-hint">Drag preview directly to reposition frame</div>
       </div>
 
-      <!-- FX Tab -->
+      <!-- FX Tab (Effects + Border Frames + Optional VHS Date Stamp) -->
       <div class="tab-content" id="tab-fx">
-        <div class="ratio-row">
-          <span class="micro-label">Cinema Bars</span>
-          <div class="ratio-pills" id="ratioPills">
-            <button class="ratio-btn active" data-bar="0">Off</button>
-            <button class="ratio-btn" data-bar="1">16:9</button>
-            <button class="ratio-btn" data-bar="2">2.39:1</button>
+        <div class="st-header-row">
+          <span class="micro-label">FX &amp; Frame</span>
+          <div class="seg-bar">
+            <button class="seg-btn active" data-fxsub="effects">Effects</button>
+            <button class="seg-btn" data-fxsub="frame">Frame</button>
+            <button class="seg-btn" data-fxsub="stamp">Date</button>
           </div>
         </div>
-        <div id="fxSliders"></div>
+
+        <!-- Effects Pane -->
+        <div id="fxEffectsPane">
+          <div class="ratio-row">
+            <span class="micro-label">Cinema Bars</span>
+            <div class="ratio-pills" id="ratioPills">
+              <button class="ratio-btn active" data-bar="0">Off</button>
+              <button class="ratio-btn" data-bar="1">16:9</button>
+              <button class="ratio-btn" data-bar="2">2.39:1</button>
+            </div>
+          </div>
+          <div id="fxSliders"></div>
+        </div>
+
+        <!-- Polaroid & Minimal Border Frame Pane -->
+        <div id="fxFramePane" style="display:none;">
+          <div class="pill-scroll-row" id="frameStyleRow">
+            <button class="crop-ratio-btn active" data-frame="none">None</button>
+            <button class="crop-ratio-btn" data-frame="minimal">Minimal</button>
+            <button class="crop-ratio-btn" data-frame="gallery">Gallery</button>
+            <button class="crop-ratio-btn" data-frame="polaroid">Polaroid</button>
+            <button class="crop-ratio-btn" data-frame="wide">Wide Mat</button>
+          </div>
+
+          <div class="fx-opt-row">
+            <div class="swatch-group" id="frameColorRow">
+              <button class="color-chip active" data-fcol="white" style="background:#fafaf8" title="White" aria-label="White Frame"></button>
+              <button class="color-chip" data-fcol="cream" style="background:#f1ece1" title="Cream" aria-label="Cream Frame"></button>
+              <button class="color-chip" data-fcol="black" style="background:#0c0c0d" title="Matte Black" aria-label="Black Frame"></button>
+              <button class="color-chip" data-fcol="slate" style="background:#1c1d21" title="Charcoal Slate" aria-label="Slate Frame"></button>
+            </div>
+            <button class="crop-chip-btn" id="frameKeylineBtn">Keyline</button>
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-head">
+              <span class="slider-label">Border Width</span>
+              <span class="slider-val modified" id="frameSizeBadge">100%</span>
+            </div>
+            <div class="slider-track-wrap">
+              <input type="range" id="frameSizeSlider" min="0.4" max="1.6" step="0.02" value="1.0" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Optional VHS Date Stamp Pane -->
+        <div id="fxStampPane" style="display:none;">
+          <div class="fx-opt-row">
+            <button class="toggle-switch" id="stampToggleBtn">Stamp Off</button>
+            <input type="date" class="date-input" id="stampDateInput" value="2026-12-20" aria-label="Stamp Date" />
+          </div>
+
+          <div class="pill-scroll-row" id="stampFormatRow">
+            <button class="crop-ratio-btn mono-chip active" data-dfmt="mdy_txt">DEC 20 2026</button>
+            <button class="crop-ratio-btn mono-chip" data-dfmt="dmy_dot">20.12.26</button>
+            <button class="crop-ratio-btn mono-chip" data-dfmt="ymd_90s">&apos;26 12 20</button>
+          </div>
+
+          <div class="fx-opt-row">
+            <div class="mini-pill-group" id="stampCornerRow">
+              <button class="mini-pill" data-dpos="tl">TL</button>
+              <button class="mini-pill" data-dpos="tr">TR</button>
+              <button class="mini-pill" data-dpos="bl">BL</button>
+              <button class="mini-pill active" data-dpos="br">BR</button>
+            </div>
+            <div class="swatch-group" id="stampColorRow">
+              <button class="color-chip active" data-dcol="amber" style="background:#ffad33" title="Amber" aria-label="Amber Stamp"></button>
+              <button class="color-chip" data-dcol="orange" style="background:#ff5f2e" title="Quartz Orange" aria-label="Orange Stamp"></button>
+              <button class="color-chip" data-dcol="cream" style="background:#f7f2e4" title="Soft Cream" aria-label="Cream Stamp"></button>
+            </div>
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-head">
+              <span class="slider-label">Stamp Size</span>
+              <span class="slider-val modified" id="stampSizeBadge">100%</span>
+            </div>
+            <div class="slider-track-wrap">
+              <input type="range" id="stampSizeSlider" min="0.7" max="1.5" step="0.02" value="1.0" />
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -1308,7 +1498,7 @@
 <div class="modal-backdrop" id="savePresetModal">
   <div class="modal">
     <h3>Save Preset</h3>
-    <p>Store your current grading, HSL, curves, split tone, and LUT adjustments on this device.</p>
+    <p>Store your current grading, HSL, curves, split tone, border frame, and LUT adjustments locally on this device.</p>
     <input type="text" id="customPresetNameInput" placeholder="Preset name (e.g. Dusk Film)" maxlength="20" />
     <div class="modal-actions">
       <button class="minimal-btn ghost" id="cancelSavePresetBtn">Cancel</button>
@@ -1336,7 +1526,7 @@
 <div class="modal-backdrop" id="exportModal">
   <div class="modal">
     <h3 id="exportModalTitle">Export Image</h3>
-    <p>Choose output resolution and format. Crop ratio and all film effects are baked into the final file.</p>
+    <p>Choose resolution and format. Crop ratio, border frame, optional date stamp, and effects export cleanly without any branding.</p>
 
     <div class="exp-section">
       <div class="exp-label-row">
@@ -1642,6 +1832,53 @@
       tone: 'linear-gradient(160deg, #4b3d4a, #17151b)',
       vals: { ...DEFAULTS, exposure: -0.02, contrast: 0.18, blacks: 0.11, saturation: -0.10, temperature: 0.08, mist: 0.22, vhs: 0.62, grain: 0.16, vignette: 0.44 },
       split: { shHue: 0.62, shSat: 0.16, hiHue: 0.08, hiSat: 0.12, balance: -0.05 }
+    },
+    {
+      code: 'B1', name: 'Ilford HP5',
+      tone: 'linear-gradient(160deg, #52525b, #18181b)',
+      vals: { ...DEFAULTS, exposure: 0.06, contrast: 0.22, highlights: -0.14, shadows: 0.16, blacks: 0.08, saturation: -1.0, clarity: 0.18, sharpen: 0.45, grain: 0.20, vignette: 0.34 },
+      split: { ...DEFAULT_SPLIT }
+    },
+    {
+      code: 'B2', name: 'Tri-X 400',
+      tone: 'linear-gradient(160deg, #27272a, #09090b)',
+      vals: { ...DEFAULTS, exposure: -0.04, contrast: 0.46, highlights: 0.10, shadows: -0.18, blacks: -0.03, saturation: -1.0, temperature: 0.18, clarity: 0.38, sharpen: 0.65, grain: 0.24, vignette: 0.42 },
+      split: { ...DEFAULT_SPLIT }
+    },
+    {
+      code: 'B3', name: 'Soft Mono',
+      tone: 'linear-gradient(160deg, #71717a, #2e2e33)',
+      vals: { ...DEFAULTS, exposure: 0.10, contrast: -0.08, highlights: -0.20, shadows: 0.26, blacks: 0.15, saturation: -1.0, mist: 0.36, grain: 0.14, vignette: 0.22 },
+      split: { shHue: 0.10, shSat: 0.0, hiHue: 0.10, hiSat: 0.08, balance: 0.15 }
+    },
+    {
+      code: 'A4', name: 'Portra 400',
+      tone: 'linear-gradient(160deg, #8c7056, #3d3128)',
+      vals: { ...DEFAULTS, exposure: 0.12, contrast: 0.08, highlights: -0.24, shadows: 0.22, blacks: 0.05, saturation: -0.04, vibrance: 0.14, temperature: 0.16, tint: 0.05, mist: 0.16, grain: 0.12, vignette: 0.16 },
+      split: { shHue: 0.56, shSat: 0.08, hiHue: 0.09, hiSat: 0.16, balance: 0.18 },
+      hsl: {
+        orange: { h: -0.04, s: -0.06, l: 0.18 },
+        yellow: { h: -0.12, s: -0.18, l: 0.08 },
+        green:  { h: 0.24,  s: -0.28, l: -0.10 },
+        blue:   { h: -0.08, s: -0.16, l: -0.10 }
+      }
+    },
+    {
+      code: 'E5', name: 'Cine 800T',
+      tone: 'linear-gradient(160deg, #1b3644, #59261b)',
+      vals: { ...DEFAULTS, exposure: 0.02, contrast: 0.22, highlights: -0.16, shadows: 0.14, blacks: 0.04, saturation: 0.06, temperature: -0.24, tint: 0.06, halation: 0.68, mist: 0.18, grain: 0.16, vignette: 0.36 },
+      split: { shHue: 0.52, shSat: 0.34, hiHue: 0.07, hiSat: 0.20, balance: -0.12 }
+    },
+    {
+      code: 'G6', name: 'Superia',
+      tone: 'linear-gradient(160deg, #3c594a, #47323f)',
+      vals: { ...DEFAULTS, exposure: 0.06, contrast: 0.18, highlights: -0.12, shadows: 0.18, blacks: 0.08, saturation: 0.10, temperature: -0.06, tint: -0.12, sharpen: 0.35, grain: 0.16, vignette: 0.28 },
+      split: { shHue: 0.42, shSat: 0.18, hiHue: 0.90, hiSat: 0.14, balance: 0.05 },
+      hsl: {
+        green: { h: 0.14, s: 0.18, l: -0.10 },
+        blue:  { h: -0.12, s: -0.14, l: -0.12 },
+        red:   { h: -0.05, s: 0.12, l: 0.04 }
+      }
     }
   ];
 
@@ -1669,6 +1906,43 @@
   let cropPanY = 0.0;
   let flipX = false;
   let activeMainTab = 'presets';
+
+  // Polaroid & Minimal Border Frame State
+  const FRAME_COLOR_HEX = {
+    white: '#fafaf8',
+    cream: '#f1ece1',
+    black: '#0c0c0d',
+    slate: '#1c1d21'
+  };
+  const DEFAULT_FRAME = { style: 'none', color: 'white', size: 1.0, keyline: false };
+  let frameState = { ...DEFAULT_FRAME };
+
+  // Optional Retro VHS Date Stamp State (default OFF)
+  const STAMP_COLORS = {
+    amber:  { fill: '#ffad33', glow: 'rgba(255, 118, 0, 0.72)' },
+    orange: { fill: '#ff5f2e', glow: 'rgba(255, 42, 0, 0.78)' },
+    cream:  { fill: '#f7f2e4', glow: 'rgba(255, 240, 205, 0.56)' }
+  };
+  function getTodayISO() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+  const DEFAULT_STAMP = {
+    enabled: false,
+    date: getTodayISO(),
+    format: 'mdy_txt',
+    corner: 'br',
+    color: 'amber',
+    size: 1.0
+  };
+  let stampState = { ...DEFAULT_STAMP };
+
+  // Current preview / active composite layout metrics
+  let curInnerW = 960, curInnerH = 1200;
+  let curPad = { l: 0, r: 0, t: 0, b: 0 };
 
   let masterMix = 1.0;
   let activePresetKey = 'builtin:4K HDR';
@@ -1705,11 +1979,21 @@
   let historyTimer = null;
 
   // ===== DOM =====
-  const canvas = document.getElementById('glCanvas');
+  // Pure offscreen WebGL canvas for GPU color grading; #outCanvas composites border frame + optional date stamp
+  const canvas = document.createElement('canvas');
+  const outCanvas = document.getElementById('outCanvas');
+  const outCtx = outCanvas.getContext('2d', { alpha: false });
   const canvasStage = document.getElementById('canvasStage');
   const splitOverlay = document.getElementById('splitOverlay');
   const cropGridOverlay = document.getElementById('cropGridOverlay');
   const flipHBtn = document.getElementById('flipHBtn');
+  const frameKeylineBtn = document.getElementById('frameKeylineBtn');
+  const frameSizeSlider = document.getElementById('frameSizeSlider');
+  const frameSizeBadge = document.getElementById('frameSizeBadge');
+  const stampToggleBtn = document.getElementById('stampToggleBtn');
+  const stampDateInput = document.getElementById('stampDateInput');
+  const stampSizeSlider = document.getElementById('stampSizeSlider');
+  const stampSizeBadge = document.getElementById('stampSizeBadge');
   const splitLine = document.getElementById('splitLine');
   const splitHandle = document.getElementById('splitHandle');
   const splitToggleBtn = document.getElementById('splitToggleBtn');
@@ -1777,6 +2061,7 @@
     return JSON.stringify({
       state, splitTone, hslState, curves, masterMix, lutIntensity, aspectBarMode,
       cropRatio, cropZoom, cropPanX, cropPanY, flipX,
+      frameState, stampState,
       activePresetKey, activePresetLabel
     });
   }
@@ -1819,6 +2104,8 @@
         cropPanX = typeof s.cropPanX === 'number' ? s.cropPanX : 0.0;
         cropPanY = typeof s.cropPanY === 'number' ? s.cropPanY : 0.0;
         flipX = Boolean(s.flipX);
+        frameState = s.frameState ? { ...DEFAULT_FRAME, ...s.frameState } : { ...DEFAULT_FRAME };
+        stampState = s.stampState ? { ...DEFAULT_STAMP, ...s.stampState } : { ...DEFAULT_STAMP };
         applyCropDimensions();
       }
       activePresetKey = s.activePresetKey || 'custom:unsaved';
@@ -2795,22 +3082,61 @@
     return target ? target : (srcWidth / Math.max(1, srcHeight));
   }
 
+  function getFrameMetrics(innerW, innerH) {
+    if (frameState.style === 'none') {
+      return { l: 0, r: 0, t: 0, b: 0, outW: innerW, outH: innerH };
+    }
+    const shortSide = Math.min(innerW, innerH);
+    const sc = frameState.size;
+    let l = 0, r = 0, t = 0, b = 0;
+    if (frameState.style === 'minimal') {
+      const p = Math.max(4, Math.round(shortSide * 0.032 * sc));
+      l = r = t = b = p;
+    } else if (frameState.style === 'gallery') {
+      const p = Math.max(10, Math.round(shortSide * 0.095 * sc));
+      l = r = t = b = p;
+    } else if (frameState.style === 'polaroid') {
+      const side = Math.max(8, Math.round(shortSide * 0.056 * sc));
+      l = side; r = side; t = side;
+      b = Math.max(24, Math.round(shortSide * 0.215 * sc));
+    } else if (frameState.style === 'wide') {
+      const tb = Math.max(8, Math.round(shortSide * 0.068 * sc));
+      const lr = Math.max(6, Math.round(shortSide * 0.030 * sc));
+      t = b = tb; l = r = lr;
+    }
+    if ((innerW + l + r) % 2 !== 0) r += 1;
+    if ((innerH + t + b) % 2 !== 0) b += 1;
+    return { l, r, t, b, outW: innerW + l + r, outH: innerH + t + b };
+  }
+
+  function applyStageSurfaces(innerW, innerH) {
+    curInnerW = Math.max(2, Math.round(innerW / 2) * 2);
+    curInnerH = Math.max(2, Math.round(innerH / 2) * 2);
+    canvas.width = curInnerW;
+    canvas.height = curInnerH;
+    gl.viewport(0, 0, curInnerW, curInnerH);
+
+    const fm = getFrameMetrics(curInnerW, curInnerH);
+    curPad = { l: fm.l, r: fm.r, t: fm.t, b: fm.b };
+    outCanvas.width = fm.outW;
+    outCanvas.height = fm.outH;
+    updateInnerOverlays();
+  }
+
   function applyCropDimensions() {
     if (!srcWidth || !srcHeight) return;
     const maxDim = 1280;
     const longSide = Math.min(maxDim, Math.max(srcWidth, srcHeight));
     const aspect = getCropOutAspect();
-    let outW, outH;
+    let iw, ih;
     if (aspect >= 1) {
-      outW = longSide;
-      outH = outW / aspect;
+      iw = longSide;
+      ih = iw / aspect;
     } else {
-      outH = longSide;
-      outW = outH * aspect;
+      ih = longSide;
+      iw = ih * aspect;
     }
-    canvas.width = Math.max(2, Math.round(outW / 2) * 2);
-    canvas.height = Math.max(2, Math.round(outH / 2) * 2);
-    gl.viewport(0, 0, canvas.width, canvas.height);
+    applyStageSurfaces(iw, ih);
   }
 
   function resizeCanvas(w, h) {
@@ -2823,6 +3149,108 @@
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, tex);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+  }
+
+  const MONTHS_SHORT = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+  function formatStampText() {
+    const raw = stampState.date || getTodayISO();
+    const parts = raw.split('-');
+    if (parts.length !== 3) return raw;
+    const yyyy = parts[0];
+    const yy = yyyy.slice(-2);
+    const mmNum = parseInt(parts[1], 10) || 1;
+    const mm = String(mmNum).padStart(2, '0');
+    const dd = String(parseInt(parts[2], 10) || 1).padStart(2, '0');
+    const mon = MONTHS_SHORT[Math.max(0, Math.min(11, mmNum - 1))];
+    if (stampState.format === 'dmy_dot') return `${dd}.${mm}.${yy}`;
+    if (stampState.format === 'ymd_90s') return `'${yy} ${mm} ${dd}`;
+    return `${mon} ${dd} ${yyyy}`;
+  }
+
+  function drawSpacedText(ctx, text, x, y, spacing, alignRight) {
+    let totalW = 0;
+    for (let i = 0; i < text.length; i++) {
+      totalW += ctx.measureText(text[i]).width + (i < text.length - 1 ? spacing : 0);
+    }
+    let curX = alignRight ? (x - totalW) : x;
+    ctx.textAlign = 'left';
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      ctx.fillText(ch, curX, y);
+      curX += ctx.measureText(ch).width + spacing;
+    }
+  }
+
+  function compositeOutputCanvas() {
+    const outW = outCanvas.width, outH = outCanvas.height;
+    const { l, t } = curPad;
+    const iw = curInnerW, ih = curInnerH;
+
+    if (frameState.style !== 'none') {
+      outCtx.fillStyle = FRAME_COLOR_HEX[frameState.color] || '#fafaf8';
+      outCtx.fillRect(0, 0, outW, outH);
+    }
+
+    outCtx.drawImage(canvas, 0, 0, iw, ih, l, t, iw, ih);
+
+    if (frameState.style !== 'none' && frameState.keyline) {
+      const isDarkFrame = frameState.color === 'black' || frameState.color === 'slate';
+      outCtx.save();
+      outCtx.strokeStyle = isDarkFrame ? 'rgba(255,255,255,0.16)' : 'rgba(17,17,19,0.12)';
+      outCtx.lineWidth = Math.max(1, Math.round(Math.min(iw, ih) * 0.002));
+      outCtx.strokeRect(l + 0.5, t + 0.5, iw - 1, ih - 1);
+      outCtx.restore();
+    }
+
+    if (stampState.enabled && !compareMode) {
+      outCtx.save();
+      if (splitActive && !isRecording) {
+        const clipX = l + splitPos * iw;
+        outCtx.beginPath();
+        outCtx.rect(clipX, t, iw - (splitPos * iw), ih);
+        outCtx.clip();
+      }
+
+      const shortSide = Math.min(iw, ih);
+      const fontPx = Math.max(12, Math.round(shortSide * 0.036 * stampState.size));
+      const spacing = fontPx * 0.09;
+      const edgePad = Math.round(shortSide * 0.052);
+
+      let barInsetY = 0;
+      if (aspectBarMode > 0) {
+        const targetRatio = aspectBarMode > 1 ? 2.39 : (16.0 / 9.0);
+        const imgRatio = iw / Math.max(ih, 1);
+        if (imgRatio < targetRatio) {
+          barInsetY = Math.round(ih * (1 - imgRatio / targetRatio) * 0.5);
+        }
+      }
+
+      const text = formatStampText();
+      const tint = STAMP_COLORS[stampState.color] || STAMP_COLORS.amber;
+      const isRight = stampState.corner === 'br' || stampState.corner === 'tr';
+      const isBottom = stampState.corner === 'br' || stampState.corner === 'bl';
+
+      const anchorX = isRight ? (l + iw - edgePad) : (l + edgePad);
+      const anchorY = isBottom ? (t + ih - barInsetY - edgePad) : (t + barInsetY + edgePad);
+
+      outCtx.font = `700 ${fontPx}px ui-monospace, "Courier New", Menlo, monospace`;
+      outCtx.textBaseline = isBottom ? 'bottom' : 'top';
+
+      outCtx.fillStyle = 'rgba(0, 0, 0, 0.30)';
+      drawSpacedText(outCtx, text, anchorX + Math.max(1, fontPx * 0.045), anchorY + Math.max(1, fontPx * 0.045), spacing, isRight);
+
+      outCtx.shadowColor = tint.glow;
+      outCtx.shadowBlur = Math.max(4, fontPx * 0.34);
+      outCtx.fillStyle = tint.fill;
+      drawSpacedText(outCtx, text, anchorX, anchorY, spacing, isRight);
+
+      outCtx.shadowBlur = 0;
+      outCtx.fillStyle = tint.fill;
+      outCtx.globalAlpha = 0.94;
+      drawSpacedText(outCtx, text, anchorX, anchorY, spacing, isRight);
+
+      outCtx.restore();
+    }
   }
 
   function renderFrame() {
@@ -2869,11 +3297,30 @@
 
     Object.keys(DEFAULTS).forEach(k => gl.uniform1f(U['u_' + k], state[k]));
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    compositeOutputCanvas();
   }
 
   function loop() {
     if (mediaType === 'video' || state.grain > 0.001 || state.vhs > 0.001) renderFrame();
     requestAnimationFrame(loop);
+  }
+
+  // ===== Inner Photo Overlay Alignment (works seamlessly with Polaroid & minimal frames) =====
+  function updateInnerOverlays() {
+    const ow = Math.max(1, outCanvas.width);
+    const oh = Math.max(1, outCanvas.height);
+    const leftPct = (curPad.l / ow * 100).toFixed(3) + '%';
+    const topPct = (curPad.t / oh * 100).toFixed(3) + '%';
+    const wPct = (curInnerW / ow * 100).toFixed(3) + '%';
+    const hPct = (curInnerH / oh * 100).toFixed(3) + '%';
+    [splitOverlay, cropGridOverlay].forEach(el => {
+      el.style.left = leftPct;
+      el.style.top = topPct;
+      el.style.width = wPct;
+      el.style.height = hPct;
+      el.style.right = 'auto';
+      el.style.bottom = 'auto';
+    });
   }
 
   // ===== Split-Screen Swipe Divider Interaction =====
@@ -2882,6 +3329,7 @@
   }
 
   function updateSplitVisual() {
+    updateInnerOverlays();
     const pct = (splitPos * 100).toFixed(2) + '%';
     splitLine.style.left = pct;
     splitHandle.style.left = pct;
@@ -2901,9 +3349,12 @@
   let dragStartX = 0, dragStartY = 0, startPanX = 0, startPanY = 0;
 
   function updateSplitFromPointer(e) {
-    const rect = canvas.getBoundingClientRect();
+    const rect = outCanvas.getBoundingClientRect();
     if (rect.width <= 0) return;
-    splitPos = Math.min(0.98, Math.max(0.02, (e.clientX - rect.left) / rect.width));
+    const innerLeft = rect.left + (curPad.l / Math.max(1, outCanvas.width)) * rect.width;
+    const innerW = (curInnerW / Math.max(1, outCanvas.width)) * rect.width;
+    if (innerW <= 0) return;
+    splitPos = Math.min(0.98, Math.max(0.02, (e.clientX - innerLeft) / innerW));
     updateSplitVisual();
     renderFrame();
   }
@@ -2927,10 +3378,13 @@
     if (draggingSplit) {
       updateSplitFromPointer(e);
     } else if (draggingCrop) {
-      const rect = canvas.getBoundingClientRect();
+      const rect = outCanvas.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return;
+      const innerRectW = rect.width * (curInnerW / Math.max(1, outCanvas.width));
+      const innerRectH = rect.height * (curInnerH / Math.max(1, outCanvas.height));
+      if (innerRectW <= 0 || innerRectH <= 0) return;
       const srcAspect = srcWidth / Math.max(1, srcHeight);
-      const outAspect = canvas.width / Math.max(1, canvas.height);
+      const outAspect = curInnerW / Math.max(1, curInnerH);
       const scaleX = (outAspect > srcAspect ? 1.0 : outAspect / srcAspect) / Math.max(cropZoom, 1.0);
       const scaleY = (outAspect > srcAspect ? srcAspect / outAspect : 1.0) / Math.max(cropZoom, 1.0);
       const maxPanX = (1.0 - scaleX) * 0.5;
@@ -2938,10 +3392,10 @@
       const dx = e.clientX - dragStartX;
       const dy = e.clientY - dragStartY;
       if (maxPanX > 0.002) {
-        cropPanX = Math.max(-1, Math.min(1, startPanX - (dx / rect.width) * (scaleX / maxPanX)));
+        cropPanX = Math.max(-1, Math.min(1, startPanX - (dx / innerRectW) * (scaleX / maxPanX)));
       }
       if (maxPanY > 0.002) {
-        cropPanY = Math.max(-1, Math.min(1, startPanY - (dy / rect.height) * (scaleY / maxPanY)));
+        cropPanY = Math.max(-1, Math.min(1, startPanY - (dy / innerRectH) * (scaleY / maxPanY)));
       }
       syncCropUI();
       renderFrame();
@@ -3109,14 +3563,26 @@
   }
 
   // Color Tab 3-way sub-switch (Balance vs Split Tone vs 8-Color HSL)
-  document.querySelectorAll('.seg-btn').forEach(btn => {
+  document.querySelectorAll('.seg-btn[data-sub]').forEach(btn => {
     btn.addEventListener('click', () => {
-      document.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.seg-btn[data-sub]').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       const sub = btn.dataset.sub;
       document.getElementById('colorBalancePane').style.display = sub === 'balance' ? 'block' : 'none';
       document.getElementById('colorSplitPane').style.display = sub === 'split' ? 'block' : 'none';
       document.getElementById('colorHslPane').style.display = sub === 'hsl' ? 'block' : 'none';
+    });
+  });
+
+  // FX Tab 3-way sub-switch (Effects vs Frame vs Date Stamp)
+  document.querySelectorAll('.seg-btn[data-fxsub]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.seg-btn[data-fxsub]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const sub = btn.dataset.fxsub;
+      document.getElementById('fxEffectsPane').style.display = sub === 'effects' ? 'block' : 'none';
+      document.getElementById('fxFramePane').style.display = sub === 'frame' ? 'block' : 'none';
+      document.getElementById('fxStampPane').style.display = sub === 'stamp' ? 'block' : 'none';
     });
   });
 
@@ -3319,6 +3785,157 @@
     }
   }
 
+  // ===== Border Frames & Optional VHS Date Stamp UI =====
+  function buildFrameAndStampUI() {
+    document.querySelectorAll('#frameStyleRow .crop-ratio-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (isRecording) return showToast('Finish export before changing frame');
+        frameState.style = btn.dataset.frame;
+        applyCropDimensions();
+        syncFrameUI();
+        renderFrame();
+        commitHistoryNow();
+      });
+    });
+
+    document.querySelectorAll('#frameColorRow .color-chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        frameState.color = btn.dataset.fcol;
+        syncFrameUI();
+        renderFrame();
+        commitHistoryNow();
+      });
+    });
+
+    frameKeylineBtn.addEventListener('click', () => {
+      frameState.keyline = !frameState.keyline;
+      syncFrameUI();
+      renderFrame();
+      commitHistoryNow();
+    });
+
+    frameSizeSlider.addEventListener('input', () => {
+      if (isRecording) return;
+      frameState.size = parseFloat(frameSizeSlider.value);
+      applyCropDimensions();
+      syncFrameUI();
+      renderFrame();
+      scheduleHistory();
+    });
+    frameSizeBadge.addEventListener('click', () => {
+      if (isRecording) return;
+      frameState.size = 1.0;
+      applyCropDimensions();
+      syncFrameUI();
+      renderFrame();
+      commitHistoryNow();
+    });
+
+    stampToggleBtn.addEventListener('click', () => {
+      stampState.enabled = !stampState.enabled;
+      syncStampUI();
+      renderFrame();
+      commitHistoryNow();
+      showToast(stampState.enabled ? 'Date stamp ON' : 'Date stamp OFF');
+    });
+
+    stampDateInput.value = stampState.date;
+    stampDateInput.addEventListener('change', () => {
+      if (stampDateInput.value) {
+        stampState.date = stampDateInput.value;
+        syncStampUI();
+        renderFrame();
+        commitHistoryNow();
+      }
+    });
+
+    document.querySelectorAll('#stampFormatRow .crop-ratio-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        stampState.format = btn.dataset.dfmt;
+        if (!stampState.enabled) stampState.enabled = true;
+        syncStampUI();
+        renderFrame();
+        commitHistoryNow();
+      });
+    });
+
+    document.querySelectorAll('#stampCornerRow .mini-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        stampState.corner = btn.dataset.dpos;
+        if (!stampState.enabled) stampState.enabled = true;
+        syncStampUI();
+        renderFrame();
+        commitHistoryNow();
+      });
+    });
+
+    document.querySelectorAll('#stampColorRow .color-chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        stampState.color = btn.dataset.dcol;
+        if (!stampState.enabled) stampState.enabled = true;
+        syncStampUI();
+        renderFrame();
+        commitHistoryNow();
+      });
+    });
+
+    stampSizeSlider.addEventListener('input', () => {
+      stampState.size = parseFloat(stampSizeSlider.value);
+      syncStampUI();
+      renderFrame();
+      scheduleHistory();
+    });
+    stampSizeBadge.addEventListener('click', () => {
+      stampState.size = 1.0;
+      syncStampUI();
+      renderFrame();
+      commitHistoryNow();
+    });
+
+    syncFrameUI();
+    syncStampUI();
+  }
+
+  function syncFrameUI() {
+    document.querySelectorAll('#frameStyleRow .crop-ratio-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.frame === frameState.style);
+    });
+    document.querySelectorAll('#frameColorRow .color-chip').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.fcol === frameState.color);
+    });
+    frameKeylineBtn.classList.toggle('active', Boolean(frameState.keyline));
+    frameSizeSlider.value = frameState.size;
+    frameSizeBadge.textContent = Math.round(frameState.size * 100) + '%';
+    frameSizeBadge.classList.toggle('modified', Math.abs(frameState.size - 1.0) > 0.01);
+    paintSliderTrack(frameSizeSlider, false);
+  }
+
+  function syncStampUI() {
+    stampToggleBtn.classList.toggle('active', Boolean(stampState.enabled));
+    stampToggleBtn.textContent = stampState.enabled ? 'Stamp On' : 'Stamp Off';
+    stampDateInput.value = stampState.date || getTodayISO();
+
+    const oldFmt = stampState.format;
+    document.querySelectorAll('#stampFormatRow .crop-ratio-btn').forEach(btn => {
+      const f = btn.dataset.dfmt;
+      stampState.format = f;
+      btn.textContent = formatStampText();
+      btn.classList.toggle('active', f === oldFmt);
+    });
+    stampState.format = oldFmt;
+
+    document.querySelectorAll('#stampCornerRow .mini-pill').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.dpos === stampState.corner);
+    });
+    document.querySelectorAll('#stampColorRow .color-chip').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.dcol === stampState.color);
+    });
+    stampSizeSlider.value = stampState.size;
+    stampSizeBadge.textContent = Math.round(stampState.size * 100) + '%';
+    stampSizeBadge.classList.toggle('modified', Math.abs(stampState.size - 1.0) > 0.01);
+    paintSliderTrack(stampSizeSlider, false);
+  }
+
   // Cinema Letterbox Bars
   function syncRatioUI() {
     document.querySelectorAll('.ratio-btn').forEach(b => {
@@ -3403,7 +4020,7 @@
 
   downloadSampleLutBtn.addEventListener('click', () => {
     const N = 17, data = generateProceduralLut(N, BUILTIN_LUTS[0].fn);
-    const out = ['# VORTEX v5', 'TITLE "Kodak 2383"', `LUT_3D_SIZE ${N}`, 'DOMAIN_MIN 0.0 0.0 0.0', 'DOMAIN_MAX 1.0 1.0 1.0', ''];
+    const out = ['# VORTEX v6', 'TITLE "Kodak 2383"', `LUT_3D_SIZE ${N}`, 'DOMAIN_MIN 0.0 0.0 0.0', 'DOMAIN_MAX 1.0 1.0 1.0', ''];
     for (let i = 0; i < data.length; i += 3) out.push(`${data[i].toFixed(5)} ${data[i+1].toFixed(5)} ${data[i+2].toFixed(5)}`);
     triggerDownload(new Blob([out.join('\n')], { type: 'text/plain' }), 'Vortex_Kodak_2383.cube');
     showToast('Sample .cube downloaded');
@@ -3494,6 +4111,8 @@
     Object.assign(splitTone, DEFAULT_SPLIT, preset.split || {});
     hslState = cloneHsl(preset.hsl);
     curves = preset.curves ? cloneCurves(preset.curves) : defaultCurves();
+    if (preset.frame) { frameState = { ...DEFAULT_FRAME, ...preset.frame }; applyCropDimensions(); }
+    if (preset.stamp) { stampState = { ...DEFAULT_STAMP, ...preset.stamp }; }
     activePresetKey = key;
     activePresetLabel = preset.name;
     masterMix = 1.0;
@@ -3537,6 +4156,8 @@
     ['zoom', 'panX', 'panY'].forEach(k => {
       if (cropInputs[k]) paintSliderTrack(cropInputs[k], k !== 'zoom');
     });
+    paintSliderTrack(frameSizeSlider, false);
+    paintSliderTrack(stampSizeSlider, false);
   }
 
   function syncAllUI() {
@@ -3545,6 +4166,8 @@
     syncSplitToneUI();
     syncHslUI();
     syncCropUI();
+    syncFrameUI();
+    syncStampUI();
     syncRatioUI();
     updateLutUI();
     renderPresetStrip();
@@ -3579,6 +4202,8 @@
       split: { ...splitTone },
       hsl: cloneHsl(hslState),
       curves: cloneCurves(curves),
+      frame: frameState.style !== 'none' ? { ...frameState } : null,
+      stamp: stampState.enabled ? { ...stampState } : null,
       builtinLutId: activeLutId !== 'custom' ? activeLutId : 'none',
       lutIntensity
     };
@@ -3620,6 +4245,8 @@
     aspectBarMode = 0;
     if (!isRecording) {
       cropRatio = 'orig'; cropZoom = 1.0; cropPanX = 0.0; cropPanY = 0.0; flipX = false;
+      frameState = { ...DEFAULT_FRAME };
+      stampState = { ...DEFAULT_STAMP };
       applyCropDimensions();
     }
     applyPresetObj(PRESETS[0], 'builtin:Original');
@@ -3728,7 +4355,13 @@
 
   // ===== Share / Import VTX Code + 1-Click Share URL =====
   function encodePreset() {
-    const payload = { v: 5, s: {}, st: {}, h: {}, c: null, b: aspectBarMode || 0 };
+    const payload = { v: 6, s: {}, st: {}, h: {}, c: null, b: aspectBarMode || 0 };
+    if (frameState.style !== 'none') {
+      payload.fr = { s: frameState.style, c: frameState.color, z: Number(frameState.size.toFixed(2)), k: frameState.keyline ? 1 : 0 };
+    }
+    if (stampState.enabled) {
+      payload.ds = { d: stampState.date, f: stampState.format, p: stampState.corner, c: stampState.color, z: Number(stampState.size.toFixed(2)) };
+    }
     HSL_BANDS.forEach(band => {
       const v = hslState[band.key];
       if (isBandModified(v)) {
@@ -3765,7 +4398,7 @@
       } catch {}
     }
     const parsed = JSON.parse(atob(clean.replace(/^VTX-/, '')));
-    const srcState = (parsed.v === 3 || parsed.v === 4 || parsed.v === 5) ? (parsed.s || {}) : parsed;
+    const srcState = (parsed.v >= 3 && parsed.v <= 6) ? (parsed.s || {}) : parsed;
     Object.assign(state, DEFAULTS);
     Object.keys(DEFAULTS).forEach(k => { if (typeof srcState[k] === 'number' && !isNaN(srcState[k])) state[k] = srcState[k]; });
 
@@ -3792,7 +4425,30 @@
         }
       });
     }
+    if (parsed.fr && typeof parsed.fr === 'object') {
+      frameState = {
+        style: parsed.fr.s || 'none',
+        color: parsed.fr.c || 'white',
+        size: Number(parsed.fr.z) || 1.0,
+        keyline: Boolean(parsed.fr.k)
+      };
+    } else {
+      frameState = { ...DEFAULT_FRAME };
+    }
+    if (parsed.ds && typeof parsed.ds === 'object') {
+      stampState = {
+        enabled: true,
+        date: parsed.ds.d || getTodayISO(),
+        format: parsed.ds.f || 'mdy_txt',
+        corner: parsed.ds.p || 'br',
+        color: parsed.ds.c || 'amber',
+        size: Number(parsed.ds.z) || 1.0
+      };
+    } else {
+      stampState = { ...DEFAULT_STAMP };
+    }
     aspectBarMode = typeof parsed.b === 'number' ? parsed.b : 0;
+    applyCropDimensions();
     activePresetKey = 'custom:imported';
     activePresetLabel = 'Imported';
     uploadCurveLUT(); drawCurveUI(); syncAllUI(); renderFrame(); commitHistoryNow();
@@ -3888,23 +4544,25 @@
       origW = srcHeight * aspect;
     }
 
-    let targetW = origW, targetH = origH;
+    let innerW = origW, innerH = origH;
     if (quality === '720p' || quality === '1080p') {
       const shortCap = quality === '720p' ? 720 : 1080;
       const curShort = Math.min(origW, origH);
       const scale = shortCap / Math.max(1, curShort);
-      targetW = origW * scale;
-      targetH = origH * scale;
+      innerW = origW * scale;
+      innerH = origH * scale;
     }
-    if (Math.max(targetW, targetH) > maxGpu) {
-      const cap = maxGpu / Math.max(targetW, targetH);
-      targetW *= cap;
-      targetH *= cap;
+    innerW = Math.max(2, Math.round(innerW / 2) * 2);
+    innerH = Math.max(2, Math.round(innerH / 2) * 2);
+
+    let fm = getFrameMetrics(innerW, innerH);
+    if (Math.max(fm.outW, fm.outH) > maxGpu) {
+      const cap = maxGpu / Math.max(fm.outW, fm.outH);
+      innerW = Math.max(2, Math.round((innerW * cap) / 2) * 2);
+      innerH = Math.max(2, Math.round((innerH * cap) / 2) * 2);
+      fm = getFrameMetrics(innerW, innerH);
     }
-    return {
-      w: Math.max(2, Math.round(targetW / 2) * 2),
-      h: Math.max(2, Math.round(targetH / 2) * 2)
-    };
+    return { innerW, innerH, w: fm.outW, h: fm.outH };
   }
 
   function getExportBitrate(quality) {
@@ -3929,9 +4587,9 @@
 
     if (isVid) {
       const mbps = Math.round(getExportBitrate(exportQuality) / 1000000);
-      expModalNote.textContent = `Records full video + original audio (~${mbps} Mbps). Keep screen on until finished.`;
+      expModalNote.textContent = `Records full video + original audio (~${mbps} Mbps) with clean framing. Keep screen on until finished.`;
     } else {
-      expModalNote.textContent = 'Preview stays lightweight while editing; chosen resolution renders on export.';
+      expModalNote.textContent = 'Preview stays lightweight while editing; full chosen resolution renders on export.';
     }
   }
 
@@ -3967,7 +4625,7 @@
     const expDims = getExportDimensions(exportQuality);
 
     if (mediaType === 'video' && videoEl) {
-      if (typeof MediaRecorder === 'undefined' || !canvas.captureStream) {
+      if (typeof MediaRecorder === 'undefined' || !outCanvas.captureStream) {
         return showToast('Video export unavailable');
       }
 
@@ -3979,9 +4637,7 @@
       exportProgressFill.style.width = '0%';
 
       try {
-        canvas.width = expDims.w;
-        canvas.height = expDims.h;
-        gl.viewport(0, 0, canvas.width, canvas.height);
+        applyStageSurfaces(expDims.innerW, expDims.innerH);
 
         const graph = ensureVideoAudioGraph(videoEl);
         if (graph && graph.ctx.state === 'suspended') await graph.ctx.resume();
@@ -3995,7 +4651,7 @@
         await seekVideoToStart(videoEl);
         renderFrame();
 
-        const canvasStream = canvas.captureStream(30);
+        const canvasStream = outCanvas.captureStream(30);
         const tracks = [...canvasStream.getVideoTracks()];
         if (graph && graph.dest && graph.dest.stream.getAudioTracks().length > 0) {
           tracks.push(...graph.dest.stream.getAudioTracks());
@@ -4051,16 +4707,14 @@
       const prevSplit = splitActive;
       splitActive = false;
       cropGridOverlay.classList.remove('show');
-      canvas.width = expDims.w;
-      canvas.height = expDims.h;
-      gl.viewport(0, 0, canvas.width, canvas.height);
+      applyStageSurfaces(expDims.innerW, expDims.innerH);
       renderFrame();
 
       const mime = exportImgFormat === 'jpg' ? 'image/jpeg' : 'image/png';
       const qual = exportImgFormat === 'jpg' ? 0.95 : 1.0;
       const ext = exportImgFormat === 'jpg' ? 'jpg' : 'png';
 
-      canvas.toBlob((blob) => {
+      outCanvas.toBlob((blob) => {
         applyCropDimensions();
         splitActive = prevSplit;
         updateSplitVisual();
@@ -4083,6 +4737,7 @@
   buildSplitToneSliders();
   buildHslMixerUI();
   buildCropUI();
+  buildFrameAndStampUI();
 
   const demo = createDemoCanvas();
   resizeCanvas(demo.width, demo.height);

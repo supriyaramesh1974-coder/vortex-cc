@@ -1,4 +1,4 @@
-const CACHE_NAME = 'vortex-cc-pwa-v6';
+const CACHE_NAME = 'vortex-cc-pwa-v7';
 const ASSETS = [
   './',
   './index.html',
